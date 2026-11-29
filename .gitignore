@@ -1,0 +1,48 @@
+# Binaries and build output
+/bin/
+/dist/
+/out/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test artifacts
+*.test
+*.prof
+coverage.out
+coverage.html
+
+# Go workspace state
+go.work
+go.work.sum
+
+# Local databases (SQLite is a runtime artifact, never committed)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE and editor state
+.idea/
+.vscode/
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local task artifacts
+/tmp/
+/.task/

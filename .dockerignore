@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+.env.*
+tmp
+bin
+dist
+*.db
+*.db-wal
+*.db-shm
+coverage.out
+deploy

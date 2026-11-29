@@ -1,0 +1,97 @@
+version: "3"
+
+# One entry point for every workflow. Requires https://taskfile.dev.
+# Native Go commands work too; this file is convenience, not a dependency.
+
+tasks:
+  default:
+    cmds:
+      - task: build
+
+  build:
+    desc: Compile every package
+    cmds:
+      - go build ./...
+
+  test:
+    desc: Unit, integration and gRPC end-to-end tests (SQLite)
+    cmds:
+      - go test ./...
+
+  test:race:
+    desc: Race-detector run
+    cmds:
+      - go test -race ./...
+
+  test:parity:
+    desc: Same suite against Postgres. Requires DOT_TEST_POSTGRES_URL.
+    cmds:
+      - go test ./...
+
+  vet:
+    cmds:
+      - go vet ./...
+
+  fmt:
+    cmds:
+      - gofmt -w .
+
+  lint:
+    desc: Static analysis (requires golangci-lint)
+    cmds:
+      - go vet ./...
+      - golangci-lint run
+
+  proto:
+    desc: Lint and regenerate protobuf bindings (requires buf + plugins)
+    cmds:
+      - buf lint
+      - buf generate
+
+  proto:breaking:
+    desc: Reject breaking API changes against main
+    cmds:
+      - buf breaking --against ".git#branch=main"
+
+  ent:
+    desc: Regenerate the auth ent bindings from schema/
+    dir: services/auth/ent
+    cmds:
+      - go run entgo.io/ent/cmd/ent generate --target . ./schema
+
+  generate:
+    desc: Regenerate all code
+    cmds:
+      - task: proto
+      - task: ent
+
+  run:auth:
+    desc: Run the master auth service with SQLite and no event bus
+    env:
+      DOT_ENV: dev
+      DOT_LOG_LEVEL: debug
+      DOT_DB_URL: sqlite://./tmp/dot.db
+      DOT_GRPC_ADDR: ":50051"
+      DOT_HTTP_ADDR: ":8080"
+      DOT_AUTH_ISSUER: dot-auth
+      DOT_AUTH_AUDIENCE: dot
+    cmds:
+      - go run ./services/auth/cmd/auth
+
+  compose:up:
+    desc: Postgres + NATS + auth via Docker Compose
+    cmds:
+      - docker compose -f deploy/compose/docker-compose.yml up --build
+
+  compose:down:
+    cmds:
+      - docker compose -f deploy/compose/docker-compose.yml down -v
+
+  docker:build:
+    cmds:
+      - docker build -f services/auth/Dockerfile -t dot-auth:latest .
+
+  new:service:
+    desc: Scaffold a service. Usage: task new:service -- billing
+    cmds:
+      - go run ./tools/newservice -name {{.CLI_ARGS}}
