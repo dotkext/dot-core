@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package bus wraps NATS JetStream with the ecosystem's standard semantics:
 // protobuf event envelopes, trace propagation, idempotent publish, durable
 // at-least-once consumption and consistent logging/metrics.

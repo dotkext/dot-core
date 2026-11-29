@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package grpcx builds gRPC servers and clients with the ecosystem's standard
 // interceptor chain: recover, metrics, logging, error translation, tracing and
 // authentication. Services get consistent behavior without assembling any of it.

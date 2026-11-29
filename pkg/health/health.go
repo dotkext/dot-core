@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package health provides readiness and liveness endpoints with a registry of
 // dependency checks. Every service gets the same behavior through bootstrap.
 package health

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package auth is the verification side of the dot identity model.
 //
 // The master auth service mints short-lived signed JWTs and publishes its public

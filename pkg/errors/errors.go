@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package errors defines the single domain error model of the dot ecosystem.
 //
 // Services return *Error values from business logic. The gRPC layer converts

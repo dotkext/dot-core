@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Command auth is the master identity provider of the dot ecosystem.
 //
 // It authenticates humans and services, mints short-lived EdDSA access tokens,

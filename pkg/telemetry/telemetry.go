@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package telemetry wires structured logging, distributed tracing and metrics
 // for every dot service with a single Setup call.
 package telemetry

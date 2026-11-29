@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package handler adapts the auth core to gRPC. It contains transport concerns
 // only: request metadata extraction and protobuf conversion.
 package handler

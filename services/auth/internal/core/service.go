@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package core implements the master identity logic of the dot ecosystem.
 // Transport (gRPC) and storage (ent) are adapters around this package.
 package core

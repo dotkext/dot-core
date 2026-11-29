@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package keyring owns token-signing keys for the master auth service.
 //
 // Private keys are generated in-process, sealed with AES-256-GCM using the

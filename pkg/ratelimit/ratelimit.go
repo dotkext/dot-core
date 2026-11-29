@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package ratelimit implements a dependency-free token bucket limiter used to
 // protect expensive endpoints (password verification, token issuance).
 package ratelimit

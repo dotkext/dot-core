@@ -17,13 +17,14 @@ shutdown) has exactly one blessed implementation.
 - [Architecture](#architecture)
 - [Quickstart](#quickstart)
 - [Authentication model](#authentication-model)
-- [Database compatibility](#database-compatibility)
+- [Database](#database)
 - [Adding a service](#adding-a-service)
 - [Configuration](#configuration)
 - [Observability and scaling](#observability-and-scaling)
 - [Testing](#testing)
 - [Deployment](#deployment)
 - [Project layout](#project-layout)
+- [License](#license)
 - [Security notes and limits](#security-notes-and-limits)
 
 ---
@@ -47,13 +48,10 @@ shutdown) has exactly one blessed implementation.
         └────────── gRPC (typed, round-robin) ─────────┘
                        │                       │
                  ┌─────▼──────┐         ┌──────▼───────┐
-                 │  Postgres  │   or    │    SQLite    │
-                 │ (cluster)  │         │ (dev/edge)   │
+                 │  Postgres  │         │    NATS      │
+                 │ (primary + │         │  JetStream   │
+                 │  replicas) │         │              │
                  └────────────┘         └──────────────┘
-                       │
-                 ┌─────▼──────────┐
-                 │ NATS JetStream │  events, revocations, integrations
-                 └────────────────┘
                        │
               ┌────────▼─────────┐
               │  dot-auth (JWKS) │  all services verify tokens locally
@@ -82,12 +80,16 @@ docker compose -f deploy/compose/docker-compose.yml up --build
 The service is then reachable at `localhost:50051` (gRPC) and
 `localhost:8080` (health, metrics, JWKS).
 
-### Local, zero external dependencies (SQLite, no bus)
+### Local, against Compose Postgres
 
 ```sh
-DOT_ENV=dev DOT_DB_URL=sqlite://./tmp/dot.db \
+docker compose -f deploy/compose/docker-compose.yml up -d postgres
+DOT_ENV=dev DOT_DB_URL="postgres://dot:dot@localhost:5432/dot?sslmode=disable" \
   go run ./services/auth/cmd/auth
 ```
+
+NATS and the OTLP collector are optional locally; without `DOT_NATS_URL` the
+service still runs, minus cross-service revocation broadcast.
 
 Try the public surface:
 
@@ -181,47 +183,30 @@ stored; the secret is returned once. Keys carry scopes and are checked by
 
 ---
 
-## Database compatibility
+## Database
 
-One URL selects the engine; no code branches on it:
+Postgres is the only supported engine, chosen for horizontal scale, MVCC and
+operational maturity:
 
 ```
 DOT_DB_URL=postgres://user:pass@host:5432/dot?sslmode=disable
-DOT_DB_URL=sqlite://./data/dot.db
 ```
 
-- **Postgres** — production, clustered. `pgx` pool with sane limits.
-- **SQLite** — development, tests and single-node edge deployments. Pure-Go
-  `modernc.org/sqlite`, so builds stay CGO-free and work on Windows and in
-  distroless containers. WAL, `busy_timeout`, foreign keys and synchronous mode
-  are applied automatically.
+- **One pool.** `pgx` backs both ent and health checks; pool size and connection
+  lifetime are configurable via `pkg/database` options.
+- **Ent is the schema source of truth.** Auto-migration runs at startup for
+  development, tests and simple deployments.
+- **Replica-safe migrations.** Schema creation is serialized with a Postgres
+  advisory lock, so a rolling deploy never runs two competing migrations.
+- **Explicit conventions.** UUIDs are generated in application code, structured
+  data uses JSON text, and timestamps are owned by ent — no hidden database
+  extensions or dialect-specific casts.
+- **Versioned migrations available.** `pkg/migrate.Apply` runs reviewed `.sql`
+  files from `migrations/postgres/`, generated from the same ent schema with the
+  [Atlas](https://atlasgo.io/) CLI.
 
-### The portable-schema rulebook
-
-| Rule | Why |
-|---|---|
-| IDs generated in application code (UUID) | No `pgcrypto`/`uuid-ossp` dependency |
-| No Postgres arrays or native enums | Not portable; use JSON text or lookup tables |
-| JSON stored as text + app codec | Identical semantics on both engines |
-| Timestamps owned by ent | No dialect-specific casts |
-| Case-insensitive lookups on normalized values | `lower()`/normalized columns, not `ILIKE` |
-| No dialect-specific SQL in repositories | The parity suite must pass on both |
-
-### How compatibility is enforced
-
-`pkg/testing` provides isolated in-memory SQLite databases; the auth test suite
-is parameterized by engine. CI runs it twice — SQLite and a Postgres service
-container (`DOT_TEST_POSTGRES_URL`). Any dialect drift fails the build. That is
-what "100% compatibility" means in practice.
-
-### Migrations
-
-Development and tests use ent's schema-first auto-migration, which produces
-equivalent schemas on both engines. `pkg/migrate.Apply` also supports versioned
-`.sql` files (`postgres/`, `sqlite/` subdirectories) for production review
-workflows; generate them from the same ent schema with the
-[Atlas](https://atlasgo.io/) CLI. The ent graph remains the single source of
-truth.
+The integration suite runs against Postgres (`DOT_TEST_POSTGRES_URL`) and skips
+otherwise, so tests never depend on a particular local installation.
 
 ---
 
@@ -236,7 +221,7 @@ The generator emits a service that already has:
 
 - the standard gRPC server with recovery, metrics, tracing, logging, auth and
   error translation,
-- dual-database wiring,
+- Postgres and ent wiring,
 - health/readiness endpoints and graceful shutdown,
 - an optional NATS connection,
 - a distroless Dockerfile and README.
@@ -257,7 +242,7 @@ All configuration is environment-only (12-factor). Common variables:
 | `DOT_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `DOT_GRPC_ADDR` | `:50051` | gRPC listen address |
 | `DOT_HTTP_ADDR` | `:8080` | HTTP (health/metrics/JWKS) listen address |
-| `DOT_DB_URL` | `sqlite://./data/dot.db` | `postgres://` or `sqlite://` |
+| `DOT_DB_URL` | `postgres://dot:dot@localhost:5432/dot?sslmode=disable` | Postgres connection string |
 | `DOT_NATS_URL` | empty | Enables the event bus |
 | `DOT_OTLP_ENDPOINT` | empty | OTLP gRPC traces |
 | `DOT_AUTH_ISSUER` / `DOT_AUTH_AUDIENCE` | `dot-auth` / `dot` | JWT validation |
@@ -293,19 +278,22 @@ Auth service only:
   database and bus, and is withdrawn first during shutdown.
 - **Scaling:** every service is stateless (config from env, state in Postgres or
   NATS). gRPC clients load-balance round-robin over DNS; Kubernetes runs 2+
-  replicas behind an HPA and a PDB. Migrations run as a release step, not in the
-  request path. Postgres is the horizontal-scaling engine; SQLite is documented
-  as dev/edge only.
+  replicas behind an HPA and a PDB. Migrations run as an advisory-locked release
+  step, never in the request path. Scale reads with Postgres replicas and writes
+  with partitioning; the service layer stays unchanged.
 
 ---
 
 ## Testing
 
 ```sh
-go test ./...                 # SQLite + gRPC end-to-end
+go test ./...        # unit tests; database-backed suites skip without a URL
+
+task db:up           # start the Compose Postgres
 DOT_TEST_POSTGRES_URL=postgres://dot:dot@localhost:5432/dot?sslmode=disable \
-  go test ./...               # identical suite on Postgres
-go test -race ./...
+  go test ./...      # full suite, including identity lifecycle and gRPC e2e
+
+task test:race       # race detector with the database suite
 ```
 
 Coverage highlights:
@@ -313,7 +301,7 @@ Coverage highlights:
 - password hashing and PHC parsing,
 - local and remote JWKS verification,
 - domain-error ↔ gRPC round trips,
-- URL parsing and SQLite pragma injection,
+- Postgres URL validation and pooling,
 - the full identity lifecycle: registration, login, refresh-rotation reuse
   detection, logout revocation, password change, API keys, service challenges,
   key rotation, JWKS publication,
@@ -323,7 +311,7 @@ Coverage highlights:
 
 ## Deployment
 
-- `services/auth/Dockerfile` — multi-stage, CGO-free, distroless, non-root.
+- `services/auth/Dockerfile` — multi-stage, static, distroless, non-root.
 - `deploy/compose/` — development stack (Postgres, NATS JetStream, auth,
   OTLP collector).
 - `deploy/k8s/base/` — Kustomize base: Deployments, Services, HPA, PDB,
@@ -345,18 +333,33 @@ pkg/
   bootstrap/            service lifecycle: telemetry, servers, shutdown
   bus/                  NATS JetStream wrapper (traces, dedup, retries)
   config/               env loading and validation
-  database/             Postgres/SQLite opener with engine tuning
+  database/             Postgres opener with pooling and ent driver
   errors/               one domain error model ↔ gRPC statuses
   grpcx/                standard server/client with interceptor chain
   health/               liveness/readiness registry
   migrate/              ent auto-migration + versioned SQL runner
   ratelimit/            token buckets for expensive endpoints
   telemetry/            slog + OpenTelemetry + Prometheus
-  testing/              fixtures, in-memory SQLite, Postgres parity helper
+  testing/              fixtures and Postgres integration helper
 services/auth/          master identity provider
 tools/newservice/       service scaffold generator
 deploy/                 compose + k8s
 ```
+
+---
+
+## License
+
+dot-core is dual-licensed:
+
+- **Open source:** [GNU Affero General Public License v3.0](LICENSE),
+  `AGPL-3.0-only`.
+- **Commercial:** for organizations that cannot accept AGPL's network
+  source-disclosure obligations. See [LICENSING.md](LICENSING.md).
+
+Services that import `pkg/` are derivative works. Under AGPL they must be
+released under AGPL-compatible terms or covered by a commercial license.
+Contributions require a CLA so both licensing paths remain possible.
 
 ---
 
