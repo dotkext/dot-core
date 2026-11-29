@@ -122,6 +122,18 @@ func TestGRPCFlow(t *testing.T) {
 	if me.GetUser().GetUsername() != "bob" {
 		t.Fatalf("unexpected user: %+v", me.GetUser())
 	}
+	if !me.GetUser().GetEmailVerified() {
+		t.Fatal("registration without verification requirement should be verified")
+	}
+
+	// Session management over the real interceptor chain.
+	sessions, err := authClient.ListSessions(authedCtx, &authv1.ListSessionsRequest{})
+	if err != nil {
+		t.Fatalf("list sessions: %v", err)
+	}
+	if len(sessions.GetSessions()) != 1 || sessions.GetCurrentSessionId() == "" {
+		t.Fatalf("unexpected sessions: %+v", sessions.GetSessions())
+	}
 
 	// Domain errors survive the transport with code and kind intact.
 	_, err = authClient.Login(ctx, &authv1.LoginRequest{Identifier: "bob", Password: "nope"})

@@ -18,6 +18,8 @@ type Tx struct {
 	AuditLog *AuditLogClient
 	// Credential is the client for interacting with the Credential builders.
 	Credential *CredentialClient
+	// EmailToken is the client for interacting with the EmailToken builders.
+	EmailToken *EmailTokenClient
 	// Revocation is the client for interacting with the Revocation builders.
 	Revocation *RevocationClient
 	// ServiceIdentity is the client for interacting with the ServiceIdentity builders.
@@ -164,6 +166,7 @@ func (tx *Tx) init() {
 	tx.APIKey = NewAPIKeyClient(tx.config)
 	tx.AuditLog = NewAuditLogClient(tx.config)
 	tx.Credential = NewCredentialClient(tx.config)
+	tx.EmailToken = NewEmailTokenClient(tx.config)
 	tx.Revocation = NewRevocationClient(tx.config)
 	tx.ServiceIdentity = NewServiceIdentityClient(tx.config)
 	tx.ServiceNonce = NewServiceNonceClient(tx.config)

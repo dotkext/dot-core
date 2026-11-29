@@ -28,7 +28,7 @@ import (
 	"github.com/dotcore/dot-core/services/auth/internal/keyring"
 )
 
-func newFixture(t *testing.T, db *database.DB) (*core.Service, *keyring.Keyring, *ent.Client) {
+func newFixture(t *testing.T, db *database.DB, configure ...func(*core.Config)) (*core.Service, *keyring.Keyring, *ent.Client, *fakeMailer) {
 	t.Helper()
 	ctx := context.Background()
 	client := ent.NewClient(ent.Driver(db.EntDriver()))
@@ -60,8 +60,16 @@ func newFixture(t *testing.T, db *database.DB) (*core.Service, *keyring.Keyring,
 		AllowRegistration:   true,
 		APIKeyDefaultTTL:    time.Hour,
 		ServiceClockSkew:    5 * time.Minute,
+		VerifyTokenTTL:      time.Hour,
+		ResetTokenTTL:       time.Hour,
+		LinkBase:            "http://auth.test",
 	}
-	return core.New(cfg, client, keys, nil, authpkg.NewDenylist()), keys, client
+	for _, apply := range configure {
+		apply(cfg)
+	}
+	mailer := &fakeMailer{}
+	svc := core.New(cfg, client, keys, nil, authpkg.NewDenylist(), core.WithMailer(mailer))
+	return svc, keys, client, mailer
 }
 
 // TestAuthLifecycle runs the full identity scenario against Postgres. It skips
@@ -72,7 +80,7 @@ func TestAuthLifecycle(t *testing.T) {
 
 func scenario(t *testing.T, db *database.DB) {
 	ctx := context.Background()
-	svc, keys, _ := newFixture(t, db)
+	svc, keys, _, _ := newFixture(t, db)
 
 	// ---- registration ----
 	alice, err := svc.Register(ctx, core.Registration{

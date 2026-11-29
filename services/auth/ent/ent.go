@@ -15,6 +15,7 @@ import (
 	"github.com/dotcore/dot-core/services/auth/ent/apikey"
 	"github.com/dotcore/dot-core/services/auth/ent/auditlog"
 	"github.com/dotcore/dot-core/services/auth/ent/credential"
+	"github.com/dotcore/dot-core/services/auth/ent/emailtoken"
 	"github.com/dotcore/dot-core/services/auth/ent/revocation"
 	"github.com/dotcore/dot-core/services/auth/ent/serviceidentity"
 	"github.com/dotcore/dot-core/services/auth/ent/servicenonce"
@@ -84,6 +85,7 @@ func checkColumn(t, c string) error {
 			apikey.Table:          apikey.ValidColumn,
 			auditlog.Table:        auditlog.ValidColumn,
 			credential.Table:      credential.ValidColumn,
+			emailtoken.Table:      emailtoken.ValidColumn,
 			revocation.Table:      revocation.ValidColumn,
 			serviceidentity.Table: serviceidentity.ValidColumn,
 			servicenonce.Table:    servicenonce.ValidColumn,

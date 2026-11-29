@@ -23,6 +23,7 @@ import (
 	"github.com/dotcore/dot-core/pkg/bus"
 	"github.com/dotcore/dot-core/pkg/config"
 	"github.com/dotcore/dot-core/pkg/database"
+	"github.com/dotcore/dot-core/pkg/mail"
 	"github.com/dotcore/dot-core/pkg/migrate"
 	"github.com/dotcore/dot-core/services/auth/ent"
 	"github.com/dotcore/dot-core/services/auth/internal/core"
@@ -30,7 +31,7 @@ import (
 	"github.com/dotcore/dot-core/services/auth/internal/keyring"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 func main() {
 	if err := run(); err != nil {
@@ -81,7 +82,12 @@ func run() error {
 	}
 
 	denylist := auth.NewDenylist()
-	svc := core.New(cfg, client, keys, eventBus, denylist)
+	mailer, err := mail.FromConfig(cfg.Base, slog.Default())
+	if err != nil {
+		_ = db.Close()
+		return err
+	}
+	svc := core.New(cfg, client, keys, eventBus, denylist, core.WithMailer(mailer))
 
 	seeds, err := core.ParseServiceSeeds(cfg.ServiceSeeds)
 	if err != nil {
@@ -93,9 +99,14 @@ func run() error {
 		return err
 	}
 
-	// Public HTTP surface: the JWKS document consumed by every other service.
+	// Public HTTP surface: JWKS for every verifying service, plus browser
+	// endpoints that let emailed links work without a frontend.
 	httpMux := http.NewServeMux()
 	httpMux.Handle("GET /.well-known/jwks.json", svc.JWKSHandler())
+	httpMux.HandleFunc("GET /v1/auth/verify-email", svc.HTTPVerifyEmail)
+	httpMux.HandleFunc("GET /v1/auth/confirm-email-change", svc.HTTPConfirmEmailChange)
+	httpMux.HandleFunc("GET /v1/auth/reset-password", svc.HTTPResetPasswordForm)
+	httpMux.HandleFunc("POST /v1/auth/reset-password", svc.HTTPResetPassword)
 
 	app := bootstrap.New("dot-auth", version, cfg.Base).
 		WithDatabase(db).

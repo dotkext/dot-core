@@ -34,6 +34,32 @@ service AuthService {
   rpc CreateApiKey(CreateApiKeyRequest) returns (CreateApiKeyResponse);
   // RevokeApiKey permanently disables an API key.
   rpc RevokeApiKey(RevokeApiKeyRequest) returns (RevokeApiKeyResponse);
+
+  // VerifyEmail consumes an email-verification token. Public.
+  rpc VerifyEmail(VerifyEmailRequest) returns (VerifyEmailResponse);
+  // ResendVerificationEmail re-sends the verification link. Public and
+  // enumeration-safe: it always succeeds.
+  rpc ResendVerificationEmail(ResendVerificationEmailRequest) returns (ResendVerificationEmailResponse);
+  // RequestPasswordReset emails a one-time reset link. Public and
+  // enumeration-safe: it always succeeds.
+  rpc RequestPasswordReset(RequestPasswordResetRequest) returns (RequestPasswordResetResponse);
+  // ResetPassword consumes a reset token, replaces the password and revokes
+  // every session. Public.
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
+  // ChangeEmail starts an email change; the confirmation goes to the new
+  // address. Requires the current password.
+  rpc ChangeEmail(ChangeEmailRequest) returns (ChangeEmailResponse);
+  // ConfirmEmailChange consumes the confirmation token sent to the new address.
+  rpc ConfirmEmailChange(ConfirmEmailChangeRequest) returns (ConfirmEmailChangeResponse);
+  // DeleteAccount anonymizes the account after password proof, revoking all
+  // sessions and API keys.
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+  // ListSessions lists the caller's active sessions.
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+  // RevokeSession signs out one session (device).
+  rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse);
+  // RevokeAllSessions signs out every session, optionally keeping the caller's.
+  rpc RevokeAllSessions(RevokeAllSessionsRequest) returns (RevokeAllSessionsResponse);
 }
 
 message User {
@@ -44,6 +70,8 @@ message User {
   // active | disabled
   string status = 5;
   google.protobuf.Timestamp created_at = 6;
+  bool email_verified = 7;
+  google.protobuf.Timestamp email_verified_at = 8;
 }
 
 message TokenPair {
@@ -179,4 +207,93 @@ message RevokeApiKeyRequest {
 
 message RevokeApiKeyResponse {
   bool revoked = 1;
+}
+
+message VerifyEmailRequest {
+  string token = 1;
+}
+
+message VerifyEmailResponse {
+  User user = 1;
+}
+
+message ResendVerificationEmailRequest {
+  string email = 1;
+}
+
+// Always empty: the RPC deliberately reveals nothing about the account.
+message ResendVerificationEmailResponse {}
+
+message RequestPasswordResetRequest {
+  string email = 1;
+}
+
+// Always empty: the RPC deliberately reveals nothing about the account.
+message RequestPasswordResetResponse {}
+
+message ResetPasswordRequest {
+  string token = 1;
+  string new_password = 2;
+}
+
+message ResetPasswordResponse {
+  int32 revoked_sessions = 1;
+}
+
+message ChangeEmailRequest {
+  string password = 1;
+  string new_email = 2;
+}
+
+message ChangeEmailResponse {}
+
+message ConfirmEmailChangeRequest {
+  string token = 1;
+}
+
+message ConfirmEmailChangeResponse {
+  User user = 1;
+}
+
+message DeleteAccountRequest {
+  string password = 1;
+}
+
+message DeleteAccountResponse {
+  bool deleted = 1;
+}
+
+message SessionInfo {
+  string id = 1;
+  string ip = 2;
+  string user_agent = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+message ListSessionsRequest {}
+
+message ListSessionsResponse {
+  repeated SessionInfo sessions = 1;
+  // Session id matching the caller's current access token, when known.
+  string current_session_id = 2;
+}
+
+message RevokeSessionRequest {
+  string session_id = 1;
+}
+
+message RevokeSessionResponse {
+  bool revoked = 1;
+  // True when the revoked session belonged to the caller.
+  bool revoked_current = 2;
+}
+
+message RevokeAllSessionsRequest {
+  // Keep the session that issued the current access token.
+  bool except_current = 1;
+}
+
+message RevokeAllSessionsResponse {
+  int32 revoked = 1;
 }

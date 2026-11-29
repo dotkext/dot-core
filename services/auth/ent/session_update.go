@@ -139,6 +139,46 @@ func (_u *SessionUpdate) ClearReplacedBy() *SessionUpdate {
 	return _u
 }
 
+// SetLastJti sets the "last_jti" field.
+func (_u *SessionUpdate) SetLastJti(v string) *SessionUpdate {
+	_u.mutation.SetLastJti(v)
+	return _u
+}
+
+// SetNillableLastJti sets the "last_jti" field if the given value is not nil.
+func (_u *SessionUpdate) SetNillableLastJti(v *string) *SessionUpdate {
+	if v != nil {
+		_u.SetLastJti(*v)
+	}
+	return _u
+}
+
+// ClearLastJti clears the value of the "last_jti" field.
+func (_u *SessionUpdate) ClearLastJti() *SessionUpdate {
+	_u.mutation.ClearLastJti()
+	return _u
+}
+
+// SetLastJtiExpiresAt sets the "last_jti_expires_at" field.
+func (_u *SessionUpdate) SetLastJtiExpiresAt(v time.Time) *SessionUpdate {
+	_u.mutation.SetLastJtiExpiresAt(v)
+	return _u
+}
+
+// SetNillableLastJtiExpiresAt sets the "last_jti_expires_at" field if the given value is not nil.
+func (_u *SessionUpdate) SetNillableLastJtiExpiresAt(v *time.Time) *SessionUpdate {
+	if v != nil {
+		_u.SetLastJtiExpiresAt(*v)
+	}
+	return _u
+}
+
+// ClearLastJtiExpiresAt clears the value of the "last_jti_expires_at" field.
+func (_u *SessionUpdate) ClearLastJtiExpiresAt() *SessionUpdate {
+	_u.mutation.ClearLastJtiExpiresAt()
+	return _u
+}
+
 // SetUserID sets the "user_id" field.
 func (_u *SessionUpdate) SetUserID(v string) *SessionUpdate {
 	_u.mutation.SetUserID(v)
@@ -223,6 +263,11 @@ func (_u *SessionUpdate) check() error {
 			return &ValidationError{Name: "replaced_by", err: fmt.Errorf(`ent: validator failed for field "Session.replaced_by": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.LastJti(); ok {
+		if err := session.LastJtiValidator(v); err != nil {
+			return &ValidationError{Name: "last_jti", err: fmt.Errorf(`ent: validator failed for field "Session.last_jti": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Session.user"`)
 	}
@@ -267,6 +312,18 @@ func (_u *SessionUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ReplacedByCleared() {
 		_spec.ClearField(session.FieldReplacedBy, field.TypeString)
+	}
+	if value, ok := _u.mutation.LastJti(); ok {
+		_spec.SetField(session.FieldLastJti, field.TypeString, value)
+	}
+	if _u.mutation.LastJtiCleared() {
+		_spec.ClearField(session.FieldLastJti, field.TypeString)
+	}
+	if value, ok := _u.mutation.LastJtiExpiresAt(); ok {
+		_spec.SetField(session.FieldLastJtiExpiresAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastJtiExpiresAtCleared() {
+		_spec.ClearField(session.FieldLastJtiExpiresAt, field.TypeTime)
 	}
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -427,6 +484,46 @@ func (_u *SessionUpdateOne) ClearReplacedBy() *SessionUpdateOne {
 	return _u
 }
 
+// SetLastJti sets the "last_jti" field.
+func (_u *SessionUpdateOne) SetLastJti(v string) *SessionUpdateOne {
+	_u.mutation.SetLastJti(v)
+	return _u
+}
+
+// SetNillableLastJti sets the "last_jti" field if the given value is not nil.
+func (_u *SessionUpdateOne) SetNillableLastJti(v *string) *SessionUpdateOne {
+	if v != nil {
+		_u.SetLastJti(*v)
+	}
+	return _u
+}
+
+// ClearLastJti clears the value of the "last_jti" field.
+func (_u *SessionUpdateOne) ClearLastJti() *SessionUpdateOne {
+	_u.mutation.ClearLastJti()
+	return _u
+}
+
+// SetLastJtiExpiresAt sets the "last_jti_expires_at" field.
+func (_u *SessionUpdateOne) SetLastJtiExpiresAt(v time.Time) *SessionUpdateOne {
+	_u.mutation.SetLastJtiExpiresAt(v)
+	return _u
+}
+
+// SetNillableLastJtiExpiresAt sets the "last_jti_expires_at" field if the given value is not nil.
+func (_u *SessionUpdateOne) SetNillableLastJtiExpiresAt(v *time.Time) *SessionUpdateOne {
+	if v != nil {
+		_u.SetLastJtiExpiresAt(*v)
+	}
+	return _u
+}
+
+// ClearLastJtiExpiresAt clears the value of the "last_jti_expires_at" field.
+func (_u *SessionUpdateOne) ClearLastJtiExpiresAt() *SessionUpdateOne {
+	_u.mutation.ClearLastJtiExpiresAt()
+	return _u
+}
+
 // SetUserID sets the "user_id" field.
 func (_u *SessionUpdateOne) SetUserID(v string) *SessionUpdateOne {
 	_u.mutation.SetUserID(v)
@@ -524,6 +621,11 @@ func (_u *SessionUpdateOne) check() error {
 			return &ValidationError{Name: "replaced_by", err: fmt.Errorf(`ent: validator failed for field "Session.replaced_by": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.LastJti(); ok {
+		if err := session.LastJtiValidator(v); err != nil {
+			return &ValidationError{Name: "last_jti", err: fmt.Errorf(`ent: validator failed for field "Session.last_jti": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Session.user"`)
 	}
@@ -585,6 +687,18 @@ func (_u *SessionUpdateOne) sqlSave(ctx context.Context) (_node *Session, err er
 	}
 	if _u.mutation.ReplacedByCleared() {
 		_spec.ClearField(session.FieldReplacedBy, field.TypeString)
+	}
+	if value, ok := _u.mutation.LastJti(); ok {
+		_spec.SetField(session.FieldLastJti, field.TypeString, value)
+	}
+	if _u.mutation.LastJtiCleared() {
+		_spec.ClearField(session.FieldLastJti, field.TypeString)
+	}
+	if value, ok := _u.mutation.LastJtiExpiresAt(); ok {
+		_spec.SetField(session.FieldLastJtiExpiresAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastJtiExpiresAtCleared() {
+		_spec.ClearField(session.FieldLastJtiExpiresAt, field.TypeTime)
 	}
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{

@@ -5,6 +5,7 @@ package core
 
 import (
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/dotcore/dot-core/pkg/config"
@@ -35,6 +36,19 @@ type Config struct {
 	// ServiceSeeds is a JSON array of service identities created at startup
 	// when missing: [{"name":"dot-billing","public_key":"<base64>","scopes":["users:read"]}]
 	ServiceSeeds string `env:"DOT_AUTH_SERVICE_SEEDS"`
+	// RequireEmailVerification blocks login until the address is verified and
+	// sends a verification link at registration.
+	RequireEmailVerification bool `env:"DOT_AUTH_REQUIRE_EMAIL_VERIFICATION" envDefault:"false"`
+	// VerifyTokenTTL bounds email-verification links.
+	VerifyTokenTTL time.Duration `env:"DOT_AUTH_VERIFY_TOKEN_TTL" envDefault:"24h"`
+	// ResetTokenTTL bounds password-reset links.
+	ResetTokenTTL time.Duration `env:"DOT_AUTH_RESET_TOKEN_TTL" envDefault:"1h"`
+	// LinkBase is the public base URL used in emails; HTTP token endpoints live
+	// underneath it.
+	LinkBase string `env:"DOT_AUTH_LINK_BASE" envDefault:"http://localhost:8080"`
+	// RedirectURL, when set, receives browser users after a token endpoint with
+	// a status query parameter. Otherwise a small built-in page is rendered.
+	RedirectURL string `env:"DOT_AUTH_REDIRECT_URL"`
 }
 
 // Validate fails fast on invalid configuration.
@@ -56,6 +70,17 @@ func (c *Config) Validate() error {
 	}
 	if c.KeyRotationInterval <= 0 {
 		return fmt.Errorf("config: DOT_AUTH_KEY_ROTATION_INTERVAL must be positive")
+	}
+	if c.VerifyTokenTTL <= 0 || c.ResetTokenTTL <= 0 {
+		return fmt.Errorf("config: email token TTLs must be positive")
+	}
+	if c.RequireEmailVerification && !c.IsDev() && c.SMTPHost == "" {
+		return fmt.Errorf("config: DOT_AUTH_REQUIRE_EMAIL_VERIFICATION requires DOT_SMTP_HOST outside development")
+	}
+	if c.LinkBase != "" {
+		if _, err := url.Parse(c.LinkBase); err != nil {
+			return fmt.Errorf("config: DOT_AUTH_LINK_BASE is not a valid URL: %w", err)
+		}
 	}
 	return nil
 }

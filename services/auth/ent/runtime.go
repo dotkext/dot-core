@@ -8,6 +8,7 @@ import (
 	"github.com/dotcore/dot-core/services/auth/ent/apikey"
 	"github.com/dotcore/dot-core/services/auth/ent/auditlog"
 	"github.com/dotcore/dot-core/services/auth/ent/credential"
+	"github.com/dotcore/dot-core/services/auth/ent/emailtoken"
 	"github.com/dotcore/dot-core/services/auth/ent/revocation"
 	"github.com/dotcore/dot-core/services/auth/ent/schema"
 	"github.com/dotcore/dot-core/services/auth/ent/serviceidentity"
@@ -155,6 +156,58 @@ func init() {
 	credentialDescID := credentialFields[0].Descriptor()
 	// credential.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	credential.IDValidator = credentialDescID.Validators[0].(func(string) error)
+	emailtokenFields := schema.EmailToken{}.Fields()
+	_ = emailtokenFields
+	// emailtokenDescKind is the schema descriptor for kind field.
+	emailtokenDescKind := emailtokenFields[1].Descriptor()
+	// emailtoken.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	emailtoken.KindValidator = func() func(string) error {
+		validators := emailtokenDescKind.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(kind string) error {
+			for _, fn := range fns {
+				if err := fn(kind); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// emailtokenDescTokenHash is the schema descriptor for token_hash field.
+	emailtokenDescTokenHash := emailtokenFields[2].Descriptor()
+	// emailtoken.TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
+	emailtoken.TokenHashValidator = func() func(string) error {
+		validators := emailtokenDescTokenHash.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(token_hash string) error {
+			for _, fn := range fns {
+				if err := fn(token_hash); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// emailtokenDescTarget is the schema descriptor for target field.
+	emailtokenDescTarget := emailtokenFields[3].Descriptor()
+	// emailtoken.DefaultTarget holds the default value on creation for the target field.
+	emailtoken.DefaultTarget = emailtokenDescTarget.Default.(string)
+	// emailtoken.TargetValidator is a validator for the "target" field. It is called by the builders before save.
+	emailtoken.TargetValidator = emailtokenDescTarget.Validators[0].(func(string) error)
+	// emailtokenDescCreatedAt is the schema descriptor for created_at field.
+	emailtokenDescCreatedAt := emailtokenFields[6].Descriptor()
+	// emailtoken.DefaultCreatedAt holds the default value on creation for the created_at field.
+	emailtoken.DefaultCreatedAt = emailtokenDescCreatedAt.Default.(func() time.Time)
+	// emailtokenDescID is the schema descriptor for id field.
+	emailtokenDescID := emailtokenFields[0].Descriptor()
+	// emailtoken.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	emailtoken.IDValidator = emailtokenDescID.Validators[0].(func(string) error)
 	revocationFields := schema.Revocation{}.Fields()
 	_ = revocationFields
 	// revocationDescReason is the schema descriptor for reason field.
@@ -311,8 +364,12 @@ func init() {
 	sessionDescReplacedBy := sessionFields[7].Descriptor()
 	// session.ReplacedByValidator is a validator for the "replaced_by" field. It is called by the builders before save.
 	session.ReplacedByValidator = sessionDescReplacedBy.Validators[0].(func(string) error)
+	// sessionDescLastJti is the schema descriptor for last_jti field.
+	sessionDescLastJti := sessionFields[8].Descriptor()
+	// session.LastJtiValidator is a validator for the "last_jti" field. It is called by the builders before save.
+	session.LastJtiValidator = sessionDescLastJti.Validators[0].(func(string) error)
 	// sessionDescCreatedAt is the schema descriptor for created_at field.
-	sessionDescCreatedAt := sessionFields[8].Descriptor()
+	sessionDescCreatedAt := sessionFields[10].Descriptor()
 	// session.DefaultCreatedAt holds the default value on creation for the created_at field.
 	session.DefaultCreatedAt = sessionDescCreatedAt.Default.(func() time.Time)
 	// sessionDescID is the schema descriptor for id field.
@@ -396,11 +453,11 @@ func init() {
 	// user.StatusValidator is a validator for the "status" field. It is called by the builders before save.
 	user.StatusValidator = userDescStatus.Validators[0].(func(string) error)
 	// userDescCreatedAt is the schema descriptor for created_at field.
-	userDescCreatedAt := userFields[5].Descriptor()
+	userDescCreatedAt := userFields[7].Descriptor()
 	// user.DefaultCreatedAt holds the default value on creation for the created_at field.
 	user.DefaultCreatedAt = userDescCreatedAt.Default.(func() time.Time)
 	// userDescUpdatedAt is the schema descriptor for updated_at field.
-	userDescUpdatedAt := userFields[6].Descriptor()
+	userDescUpdatedAt := userFields[8].Descriptor()
 	// user.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	user.DefaultUpdatedAt = userDescUpdatedAt.Default.(func() time.Time)
 	// user.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

@@ -28,6 +28,10 @@ const (
 	FieldRevokedAt = "revoked_at"
 	// FieldReplacedBy holds the string denoting the replaced_by field in the database.
 	FieldReplacedBy = "replaced_by"
+	// FieldLastJti holds the string denoting the last_jti field in the database.
+	FieldLastJti = "last_jti"
+	// FieldLastJtiExpiresAt holds the string denoting the last_jti_expires_at field in the database.
+	FieldLastJtiExpiresAt = "last_jti_expires_at"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUserID holds the string denoting the user_id field in the database.
@@ -55,6 +59,8 @@ var Columns = []string{
 	FieldExpiresAt,
 	FieldRevokedAt,
 	FieldReplacedBy,
+	FieldLastJti,
+	FieldLastJtiExpiresAt,
 	FieldCreatedAt,
 	FieldUserID,
 }
@@ -84,6 +90,8 @@ var (
 	IPValidator func(string) error
 	// ReplacedByValidator is a validator for the "replaced_by" field. It is called by the builders before save.
 	ReplacedByValidator func(string) error
+	// LastJtiValidator is a validator for the "last_jti" field. It is called by the builders before save.
+	LastJtiValidator func(string) error
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -131,6 +139,16 @@ func ByRevokedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByReplacedBy orders the results by the replaced_by field.
 func ByReplacedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReplacedBy, opts...).ToFunc()
+}
+
+// ByLastJti orders the results by the last_jti field.
+func ByLastJti(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastJti, opts...).ToFunc()
+}
+
+// ByLastJtiExpiresAt orders the results by the last_jti_expires_at field.
+func ByLastJtiExpiresAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastJtiExpiresAt, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

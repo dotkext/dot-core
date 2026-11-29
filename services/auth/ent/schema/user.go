@@ -24,8 +24,13 @@ func (User) Fields() []ent.Field {
 		field.String("email").MaxLen(254).NotEmpty(),
 		field.String("username").MaxLen(64).NotEmpty(),
 		field.String("display_name").MaxLen(128).Default(""),
-		// active | disabled
+		// active | disabled | deleted
 		field.String("status").MaxLen(16).Default("active"),
+		// Nil until the address is verified. Marks implicit trust when email
+		// verification is not required at registration.
+		field.Time("email_verified_at").Optional().Nillable(),
+		// Set when the account is anonymized; the row remains as a tombstone.
+		field.Time("deleted_at").Optional().Nillable(),
 		field.Time("created_at").Default(time.Now).Immutable(),
 		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now),
 	}
@@ -36,6 +41,7 @@ func (User) Edges() []ent.Edge {
 		edge.To("credential", Credential.Type).Unique(),
 		edge.To("sessions", Session.Type),
 		edge.To("api_keys", APIKey.Type),
+		edge.To("email_tokens", EmailToken.Type),
 	}
 }
 

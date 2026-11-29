@@ -29,10 +29,12 @@ type User struct {
 	Username    string                 `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
 	DisplayName string                 `protobuf:"bytes,4,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	// active | disabled
-	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Status          string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
+	CreatedAt       *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	EmailVerified   bool                   `protobuf:"varint,7,opt,name=email_verified,json=emailVerified,proto3" json:"email_verified,omitempty"`
+	EmailVerifiedAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=email_verified_at,json=emailVerifiedAt,proto3" json:"email_verified_at,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *User) Reset() {
@@ -103,6 +105,20 @@ func (x *User) GetStatus() string {
 func (x *User) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *User) GetEmailVerified() bool {
+	if x != nil {
+		return x.EmailVerified
+	}
+	return false
+}
+
+func (x *User) GetEmailVerifiedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EmailVerifiedAt
 	}
 	return nil
 }
@@ -1360,11 +1376,972 @@ func (x *RevokeApiKeyResponse) GetRevoked() bool {
 	return false
 }
 
+type VerifyEmailRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyEmailRequest) Reset() {
+	*x = VerifyEmailRequest{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyEmailRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyEmailRequest) ProtoMessage() {}
+
+func (x *VerifyEmailRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyEmailRequest.ProtoReflect.Descriptor instead.
+func (*VerifyEmailRequest) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *VerifyEmailRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type VerifyEmailResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyEmailResponse) Reset() {
+	*x = VerifyEmailResponse{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyEmailResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyEmailResponse) ProtoMessage() {}
+
+func (x *VerifyEmailResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyEmailResponse.ProtoReflect.Descriptor instead.
+func (*VerifyEmailResponse) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *VerifyEmailResponse) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+type ResendVerificationEmailRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResendVerificationEmailRequest) Reset() {
+	*x = ResendVerificationEmailRequest{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResendVerificationEmailRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResendVerificationEmailRequest) ProtoMessage() {}
+
+func (x *ResendVerificationEmailRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResendVerificationEmailRequest.ProtoReflect.Descriptor instead.
+func (*ResendVerificationEmailRequest) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ResendVerificationEmailRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+// Always empty: the RPC deliberately reveals nothing about the account.
+type ResendVerificationEmailResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResendVerificationEmailResponse) Reset() {
+	*x = ResendVerificationEmailResponse{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResendVerificationEmailResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResendVerificationEmailResponse) ProtoMessage() {}
+
+func (x *ResendVerificationEmailResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResendVerificationEmailResponse.ProtoReflect.Descriptor instead.
+func (*ResendVerificationEmailResponse) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{26}
+}
+
+type RequestPasswordResetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestPasswordResetRequest) Reset() {
+	*x = RequestPasswordResetRequest{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestPasswordResetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestPasswordResetRequest) ProtoMessage() {}
+
+func (x *RequestPasswordResetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestPasswordResetRequest.ProtoReflect.Descriptor instead.
+func (*RequestPasswordResetRequest) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *RequestPasswordResetRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+// Always empty: the RPC deliberately reveals nothing about the account.
+type RequestPasswordResetResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RequestPasswordResetResponse) Reset() {
+	*x = RequestPasswordResetResponse{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RequestPasswordResetResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RequestPasswordResetResponse) ProtoMessage() {}
+
+func (x *RequestPasswordResetResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RequestPasswordResetResponse.ProtoReflect.Descriptor instead.
+func (*RequestPasswordResetResponse) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{28}
+}
+
+type ResetPasswordRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	NewPassword   string                 `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResetPasswordRequest) Reset() {
+	*x = ResetPasswordRequest{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetPasswordRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetPasswordRequest) ProtoMessage() {}
+
+func (x *ResetPasswordRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetPasswordRequest.ProtoReflect.Descriptor instead.
+func (*ResetPasswordRequest) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ResetPasswordRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *ResetPasswordRequest) GetNewPassword() string {
+	if x != nil {
+		return x.NewPassword
+	}
+	return ""
+}
+
+type ResetPasswordResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	RevokedSessions int32                  `protobuf:"varint,1,opt,name=revoked_sessions,json=revokedSessions,proto3" json:"revoked_sessions,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ResetPasswordResponse) Reset() {
+	*x = ResetPasswordResponse{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetPasswordResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetPasswordResponse) ProtoMessage() {}
+
+func (x *ResetPasswordResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetPasswordResponse.ProtoReflect.Descriptor instead.
+func (*ResetPasswordResponse) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ResetPasswordResponse) GetRevokedSessions() int32 {
+	if x != nil {
+		return x.RevokedSessions
+	}
+	return 0
+}
+
+type ChangeEmailRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Password      string                 `protobuf:"bytes,1,opt,name=password,proto3" json:"password,omitempty"`
+	NewEmail      string                 `protobuf:"bytes,2,opt,name=new_email,json=newEmail,proto3" json:"new_email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeEmailRequest) Reset() {
+	*x = ChangeEmailRequest{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeEmailRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeEmailRequest) ProtoMessage() {}
+
+func (x *ChangeEmailRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeEmailRequest.ProtoReflect.Descriptor instead.
+func (*ChangeEmailRequest) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *ChangeEmailRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *ChangeEmailRequest) GetNewEmail() string {
+	if x != nil {
+		return x.NewEmail
+	}
+	return ""
+}
+
+type ChangeEmailResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeEmailResponse) Reset() {
+	*x = ChangeEmailResponse{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeEmailResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeEmailResponse) ProtoMessage() {}
+
+func (x *ChangeEmailResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeEmailResponse.ProtoReflect.Descriptor instead.
+func (*ChangeEmailResponse) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{32}
+}
+
+type ConfirmEmailChangeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmEmailChangeRequest) Reset() {
+	*x = ConfirmEmailChangeRequest{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmEmailChangeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmEmailChangeRequest) ProtoMessage() {}
+
+func (x *ConfirmEmailChangeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmEmailChangeRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmEmailChangeRequest) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ConfirmEmailChangeRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type ConfirmEmailChangeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmEmailChangeResponse) Reset() {
+	*x = ConfirmEmailChangeResponse{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmEmailChangeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmEmailChangeResponse) ProtoMessage() {}
+
+func (x *ConfirmEmailChangeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmEmailChangeResponse.ProtoReflect.Descriptor instead.
+func (*ConfirmEmailChangeResponse) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *ConfirmEmailChangeResponse) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+type DeleteAccountRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Password      string                 `protobuf:"bytes,1,opt,name=password,proto3" json:"password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteAccountRequest) Reset() {
+	*x = DeleteAccountRequest{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAccountRequest) ProtoMessage() {}
+
+func (x *DeleteAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAccountRequest.ProtoReflect.Descriptor instead.
+func (*DeleteAccountRequest) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *DeleteAccountRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+type DeleteAccountResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Deleted       bool                   `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteAccountResponse) Reset() {
+	*x = DeleteAccountResponse{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAccountResponse) ProtoMessage() {}
+
+func (x *DeleteAccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAccountResponse.ProtoReflect.Descriptor instead.
+func (*DeleteAccountResponse) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *DeleteAccountResponse) GetDeleted() bool {
+	if x != nil {
+		return x.Deleted
+	}
+	return false
+}
+
+type SessionInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Ip            string                 `protobuf:"bytes,2,opt,name=ip,proto3" json:"ip,omitempty"`
+	UserAgent     string                 `protobuf:"bytes,3,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionInfo) Reset() {
+	*x = SessionInfo{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionInfo) ProtoMessage() {}
+
+func (x *SessionInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionInfo.ProtoReflect.Descriptor instead.
+func (*SessionInfo) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *SessionInfo) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SessionInfo) GetIp() string {
+	if x != nil {
+		return x.Ip
+	}
+	return ""
+}
+
+func (x *SessionInfo) GetUserAgent() string {
+	if x != nil {
+		return x.UserAgent
+	}
+	return ""
+}
+
+func (x *SessionInfo) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *SessionInfo) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+type ListSessionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSessionsRequest) Reset() {
+	*x = ListSessionsRequest{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSessionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSessionsRequest) ProtoMessage() {}
+
+func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSessionsRequest.ProtoReflect.Descriptor instead.
+func (*ListSessionsRequest) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{38}
+}
+
+type ListSessionsResponse struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Sessions []*SessionInfo         `protobuf:"bytes,1,rep,name=sessions,proto3" json:"sessions,omitempty"`
+	// Session id matching the caller's current access token, when known.
+	CurrentSessionId string `protobuf:"bytes,2,opt,name=current_session_id,json=currentSessionId,proto3" json:"current_session_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ListSessionsResponse) Reset() {
+	*x = ListSessionsResponse{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSessionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSessionsResponse) ProtoMessage() {}
+
+func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSessionsResponse.ProtoReflect.Descriptor instead.
+func (*ListSessionsResponse) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *ListSessionsResponse) GetSessions() []*SessionInfo {
+	if x != nil {
+		return x.Sessions
+	}
+	return nil
+}
+
+func (x *ListSessionsResponse) GetCurrentSessionId() string {
+	if x != nil {
+		return x.CurrentSessionId
+	}
+	return ""
+}
+
+type RevokeSessionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeSessionRequest) Reset() {
+	*x = RevokeSessionRequest{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeSessionRequest) ProtoMessage() {}
+
+func (x *RevokeSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeSessionRequest.ProtoReflect.Descriptor instead.
+func (*RevokeSessionRequest) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *RevokeSessionRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+type RevokeSessionResponse struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Revoked bool                   `protobuf:"varint,1,opt,name=revoked,proto3" json:"revoked,omitempty"`
+	// True when the revoked session belonged to the caller.
+	RevokedCurrent bool `protobuf:"varint,2,opt,name=revoked_current,json=revokedCurrent,proto3" json:"revoked_current,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RevokeSessionResponse) Reset() {
+	*x = RevokeSessionResponse{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeSessionResponse) ProtoMessage() {}
+
+func (x *RevokeSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeSessionResponse.ProtoReflect.Descriptor instead.
+func (*RevokeSessionResponse) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *RevokeSessionResponse) GetRevoked() bool {
+	if x != nil {
+		return x.Revoked
+	}
+	return false
+}
+
+func (x *RevokeSessionResponse) GetRevokedCurrent() bool {
+	if x != nil {
+		return x.RevokedCurrent
+	}
+	return false
+}
+
+type RevokeAllSessionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Keep the session that issued the current access token.
+	ExceptCurrent bool `protobuf:"varint,1,opt,name=except_current,json=exceptCurrent,proto3" json:"except_current,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeAllSessionsRequest) Reset() {
+	*x = RevokeAllSessionsRequest{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeAllSessionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeAllSessionsRequest) ProtoMessage() {}
+
+func (x *RevokeAllSessionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeAllSessionsRequest.ProtoReflect.Descriptor instead.
+func (*RevokeAllSessionsRequest) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *RevokeAllSessionsRequest) GetExceptCurrent() bool {
+	if x != nil {
+		return x.ExceptCurrent
+	}
+	return false
+}
+
+type RevokeAllSessionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Revoked       int32                  `protobuf:"varint,1,opt,name=revoked,proto3" json:"revoked,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeAllSessionsResponse) Reset() {
+	*x = RevokeAllSessionsResponse{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeAllSessionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeAllSessionsResponse) ProtoMessage() {}
+
+func (x *RevokeAllSessionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeAllSessionsResponse.ProtoReflect.Descriptor instead.
+func (*RevokeAllSessionsResponse) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *RevokeAllSessionsResponse) GetRevoked() int32 {
+	if x != nil {
+		return x.Revoked
+	}
+	return 0
+}
+
 var File_dot_auth_v1_auth_proto protoreflect.FileDescriptor
 
 const file_dot_auth_v1_auth_proto_rawDesc = "" +
 	"\n" +
-	"\x16dot/auth/v1/auth.proto\x12\vdot.auth.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbe\x01\n" +
+	"\x16dot/auth/v1/auth.proto\x12\vdot.auth.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xad\x02\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1a\n" +
@@ -1372,7 +2349,9 @@ const file_dot_auth_v1_auth_proto_rawDesc = "" +
 	"\fdisplay_name\x18\x04 \x01(\tR\vdisplayName\x12\x16\n" +
 	"\x06status\x18\x05 \x01(\tR\x06status\x129\n" +
 	"\n" +
-	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xdb\x01\n" +
+	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12%\n" +
+	"\x0eemail_verified\x18\a \x01(\bR\remailVerified\x12F\n" +
+	"\x11email_verified_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x0femailVerifiedAt\"\xdb\x01\n" +
 	"\tTokenPair\x12!\n" +
 	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12#\n" +
 	"\rrefresh_token\x18\x02 \x01(\tR\frefreshToken\x12\x1d\n" +
@@ -1461,7 +2440,57 @@ const file_dot_auth_v1_auth_proto_rawDesc = "" +
 	"\x13RevokeApiKeyRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"0\n" +
 	"\x14RevokeApiKeyResponse\x12\x18\n" +
-	"\arevoked\x18\x01 \x01(\bR\arevoked2\x9d\x06\n" +
+	"\arevoked\x18\x01 \x01(\bR\arevoked\"*\n" +
+	"\x12VerifyEmailRequest\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"<\n" +
+	"\x13VerifyEmailResponse\x12%\n" +
+	"\x04user\x18\x01 \x01(\v2\x11.dot.auth.v1.UserR\x04user\"6\n" +
+	"\x1eResendVerificationEmailRequest\x12\x14\n" +
+	"\x05email\x18\x01 \x01(\tR\x05email\"!\n" +
+	"\x1fResendVerificationEmailResponse\"3\n" +
+	"\x1bRequestPasswordResetRequest\x12\x14\n" +
+	"\x05email\x18\x01 \x01(\tR\x05email\"\x1e\n" +
+	"\x1cRequestPasswordResetResponse\"O\n" +
+	"\x14ResetPasswordRequest\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\x12!\n" +
+	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"B\n" +
+	"\x15ResetPasswordResponse\x12)\n" +
+	"\x10revoked_sessions\x18\x01 \x01(\x05R\x0frevokedSessions\"M\n" +
+	"\x12ChangeEmailRequest\x12\x1a\n" +
+	"\bpassword\x18\x01 \x01(\tR\bpassword\x12\x1b\n" +
+	"\tnew_email\x18\x02 \x01(\tR\bnewEmail\"\x15\n" +
+	"\x13ChangeEmailResponse\"1\n" +
+	"\x19ConfirmEmailChangeRequest\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"C\n" +
+	"\x1aConfirmEmailChangeResponse\x12%\n" +
+	"\x04user\x18\x01 \x01(\v2\x11.dot.auth.v1.UserR\x04user\"2\n" +
+	"\x14DeleteAccountRequest\x12\x1a\n" +
+	"\bpassword\x18\x01 \x01(\tR\bpassword\"1\n" +
+	"\x15DeleteAccountResponse\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\bR\adeleted\"\xc2\x01\n" +
+	"\vSessionInfo\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x0e\n" +
+	"\x02ip\x18\x02 \x01(\tR\x02ip\x12\x1d\n" +
+	"\n" +
+	"user_agent\x18\x03 \x01(\tR\tuserAgent\x129\n" +
+	"\n" +
+	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\x15\n" +
+	"\x13ListSessionsRequest\"z\n" +
+	"\x14ListSessionsResponse\x124\n" +
+	"\bsessions\x18\x01 \x03(\v2\x18.dot.auth.v1.SessionInfoR\bsessions\x12,\n" +
+	"\x12current_session_id\x18\x02 \x01(\tR\x10currentSessionId\"5\n" +
+	"\x14RevokeSessionRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\"Z\n" +
+	"\x15RevokeSessionResponse\x12\x18\n" +
+	"\arevoked\x18\x01 \x01(\bR\arevoked\x12'\n" +
+	"\x0frevoked_current\x18\x02 \x01(\bR\x0erevokedCurrent\"A\n" +
+	"\x18RevokeAllSessionsRequest\x12%\n" +
+	"\x0eexcept_current\x18\x01 \x01(\bR\rexceptCurrent\"5\n" +
+	"\x19RevokeAllSessionsResponse\x12\x18\n" +
+	"\arevoked\x18\x01 \x01(\x05R\arevoked2\xcc\r\n" +
 	"\vAuthService\x12G\n" +
 	"\bRegister\x12\x1c.dot.auth.v1.RegisterRequest\x1a\x1d.dot.auth.v1.RegisterResponse\x12>\n" +
 	"\x05Login\x12\x19.dot.auth.v1.LoginRequest\x1a\x1a.dot.auth.v1.LoginResponse\x12D\n" +
@@ -1473,7 +2502,17 @@ const file_dot_auth_v1_auth_proto_rawDesc = "" +
 	"Introspect\x12\x1e.dot.auth.v1.IntrospectRequest\x1a\x1f.dot.auth.v1.IntrospectResponse\x12b\n" +
 	"\x11IssueServiceToken\x12%.dot.auth.v1.IssueServiceTokenRequest\x1a&.dot.auth.v1.IssueServiceTokenResponse\x12S\n" +
 	"\fCreateApiKey\x12 .dot.auth.v1.CreateApiKeyRequest\x1a!.dot.auth.v1.CreateApiKeyResponse\x12S\n" +
-	"\fRevokeApiKey\x12 .dot.auth.v1.RevokeApiKeyRequest\x1a!.dot.auth.v1.RevokeApiKeyResponseB4Z2github.com/dotcore/dot-core/gen/dot/auth/v1;authv1b\x06proto3"
+	"\fRevokeApiKey\x12 .dot.auth.v1.RevokeApiKeyRequest\x1a!.dot.auth.v1.RevokeApiKeyResponse\x12P\n" +
+	"\vVerifyEmail\x12\x1f.dot.auth.v1.VerifyEmailRequest\x1a .dot.auth.v1.VerifyEmailResponse\x12t\n" +
+	"\x17ResendVerificationEmail\x12+.dot.auth.v1.ResendVerificationEmailRequest\x1a,.dot.auth.v1.ResendVerificationEmailResponse\x12k\n" +
+	"\x14RequestPasswordReset\x12(.dot.auth.v1.RequestPasswordResetRequest\x1a).dot.auth.v1.RequestPasswordResetResponse\x12V\n" +
+	"\rResetPassword\x12!.dot.auth.v1.ResetPasswordRequest\x1a\".dot.auth.v1.ResetPasswordResponse\x12P\n" +
+	"\vChangeEmail\x12\x1f.dot.auth.v1.ChangeEmailRequest\x1a .dot.auth.v1.ChangeEmailResponse\x12e\n" +
+	"\x12ConfirmEmailChange\x12&.dot.auth.v1.ConfirmEmailChangeRequest\x1a'.dot.auth.v1.ConfirmEmailChangeResponse\x12V\n" +
+	"\rDeleteAccount\x12!.dot.auth.v1.DeleteAccountRequest\x1a\".dot.auth.v1.DeleteAccountResponse\x12S\n" +
+	"\fListSessions\x12 .dot.auth.v1.ListSessionsRequest\x1a!.dot.auth.v1.ListSessionsResponse\x12V\n" +
+	"\rRevokeSession\x12!.dot.auth.v1.RevokeSessionRequest\x1a\".dot.auth.v1.RevokeSessionResponse\x12b\n" +
+	"\x11RevokeAllSessions\x12%.dot.auth.v1.RevokeAllSessionsRequest\x1a&.dot.auth.v1.RevokeAllSessionsResponseB4Z2github.com/dotcore/dot-core/gen/dot/auth/v1;authv1b\x06proto3"
 
 var (
 	file_dot_auth_v1_auth_proto_rawDescOnce sync.Once
@@ -1487,73 +2526,120 @@ func file_dot_auth_v1_auth_proto_rawDescGZIP() []byte {
 	return file_dot_auth_v1_auth_proto_rawDescData
 }
 
-var file_dot_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_dot_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_dot_auth_v1_auth_proto_goTypes = []any{
-	(*User)(nil),                      // 0: dot.auth.v1.User
-	(*TokenPair)(nil),                 // 1: dot.auth.v1.TokenPair
-	(*RegisterRequest)(nil),           // 2: dot.auth.v1.RegisterRequest
-	(*RegisterResponse)(nil),          // 3: dot.auth.v1.RegisterResponse
-	(*LoginRequest)(nil),              // 4: dot.auth.v1.LoginRequest
-	(*LoginResponse)(nil),             // 5: dot.auth.v1.LoginResponse
-	(*RefreshRequest)(nil),            // 6: dot.auth.v1.RefreshRequest
-	(*RefreshResponse)(nil),           // 7: dot.auth.v1.RefreshResponse
-	(*LogoutRequest)(nil),             // 8: dot.auth.v1.LogoutRequest
-	(*LogoutResponse)(nil),            // 9: dot.auth.v1.LogoutResponse
-	(*ChangePasswordRequest)(nil),     // 10: dot.auth.v1.ChangePasswordRequest
-	(*ChangePasswordResponse)(nil),    // 11: dot.auth.v1.ChangePasswordResponse
-	(*GetUserRequest)(nil),            // 12: dot.auth.v1.GetUserRequest
-	(*GetUserResponse)(nil),           // 13: dot.auth.v1.GetUserResponse
-	(*IntrospectRequest)(nil),         // 14: dot.auth.v1.IntrospectRequest
-	(*IntrospectResponse)(nil),        // 15: dot.auth.v1.IntrospectResponse
-	(*IssueServiceTokenRequest)(nil),  // 16: dot.auth.v1.IssueServiceTokenRequest
-	(*IssueServiceTokenResponse)(nil), // 17: dot.auth.v1.IssueServiceTokenResponse
-	(*ApiKey)(nil),                    // 18: dot.auth.v1.ApiKey
-	(*CreateApiKeyRequest)(nil),       // 19: dot.auth.v1.CreateApiKeyRequest
-	(*CreateApiKeyResponse)(nil),      // 20: dot.auth.v1.CreateApiKeyResponse
-	(*RevokeApiKeyRequest)(nil),       // 21: dot.auth.v1.RevokeApiKeyRequest
-	(*RevokeApiKeyResponse)(nil),      // 22: dot.auth.v1.RevokeApiKeyResponse
-	(*timestamppb.Timestamp)(nil),     // 23: google.protobuf.Timestamp
+	(*User)(nil),                            // 0: dot.auth.v1.User
+	(*TokenPair)(nil),                       // 1: dot.auth.v1.TokenPair
+	(*RegisterRequest)(nil),                 // 2: dot.auth.v1.RegisterRequest
+	(*RegisterResponse)(nil),                // 3: dot.auth.v1.RegisterResponse
+	(*LoginRequest)(nil),                    // 4: dot.auth.v1.LoginRequest
+	(*LoginResponse)(nil),                   // 5: dot.auth.v1.LoginResponse
+	(*RefreshRequest)(nil),                  // 6: dot.auth.v1.RefreshRequest
+	(*RefreshResponse)(nil),                 // 7: dot.auth.v1.RefreshResponse
+	(*LogoutRequest)(nil),                   // 8: dot.auth.v1.LogoutRequest
+	(*LogoutResponse)(nil),                  // 9: dot.auth.v1.LogoutResponse
+	(*ChangePasswordRequest)(nil),           // 10: dot.auth.v1.ChangePasswordRequest
+	(*ChangePasswordResponse)(nil),          // 11: dot.auth.v1.ChangePasswordResponse
+	(*GetUserRequest)(nil),                  // 12: dot.auth.v1.GetUserRequest
+	(*GetUserResponse)(nil),                 // 13: dot.auth.v1.GetUserResponse
+	(*IntrospectRequest)(nil),               // 14: dot.auth.v1.IntrospectRequest
+	(*IntrospectResponse)(nil),              // 15: dot.auth.v1.IntrospectResponse
+	(*IssueServiceTokenRequest)(nil),        // 16: dot.auth.v1.IssueServiceTokenRequest
+	(*IssueServiceTokenResponse)(nil),       // 17: dot.auth.v1.IssueServiceTokenResponse
+	(*ApiKey)(nil),                          // 18: dot.auth.v1.ApiKey
+	(*CreateApiKeyRequest)(nil),             // 19: dot.auth.v1.CreateApiKeyRequest
+	(*CreateApiKeyResponse)(nil),            // 20: dot.auth.v1.CreateApiKeyResponse
+	(*RevokeApiKeyRequest)(nil),             // 21: dot.auth.v1.RevokeApiKeyRequest
+	(*RevokeApiKeyResponse)(nil),            // 22: dot.auth.v1.RevokeApiKeyResponse
+	(*VerifyEmailRequest)(nil),              // 23: dot.auth.v1.VerifyEmailRequest
+	(*VerifyEmailResponse)(nil),             // 24: dot.auth.v1.VerifyEmailResponse
+	(*ResendVerificationEmailRequest)(nil),  // 25: dot.auth.v1.ResendVerificationEmailRequest
+	(*ResendVerificationEmailResponse)(nil), // 26: dot.auth.v1.ResendVerificationEmailResponse
+	(*RequestPasswordResetRequest)(nil),     // 27: dot.auth.v1.RequestPasswordResetRequest
+	(*RequestPasswordResetResponse)(nil),    // 28: dot.auth.v1.RequestPasswordResetResponse
+	(*ResetPasswordRequest)(nil),            // 29: dot.auth.v1.ResetPasswordRequest
+	(*ResetPasswordResponse)(nil),           // 30: dot.auth.v1.ResetPasswordResponse
+	(*ChangeEmailRequest)(nil),              // 31: dot.auth.v1.ChangeEmailRequest
+	(*ChangeEmailResponse)(nil),             // 32: dot.auth.v1.ChangeEmailResponse
+	(*ConfirmEmailChangeRequest)(nil),       // 33: dot.auth.v1.ConfirmEmailChangeRequest
+	(*ConfirmEmailChangeResponse)(nil),      // 34: dot.auth.v1.ConfirmEmailChangeResponse
+	(*DeleteAccountRequest)(nil),            // 35: dot.auth.v1.DeleteAccountRequest
+	(*DeleteAccountResponse)(nil),           // 36: dot.auth.v1.DeleteAccountResponse
+	(*SessionInfo)(nil),                     // 37: dot.auth.v1.SessionInfo
+	(*ListSessionsRequest)(nil),             // 38: dot.auth.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),            // 39: dot.auth.v1.ListSessionsResponse
+	(*RevokeSessionRequest)(nil),            // 40: dot.auth.v1.RevokeSessionRequest
+	(*RevokeSessionResponse)(nil),           // 41: dot.auth.v1.RevokeSessionResponse
+	(*RevokeAllSessionsRequest)(nil),        // 42: dot.auth.v1.RevokeAllSessionsRequest
+	(*RevokeAllSessionsResponse)(nil),       // 43: dot.auth.v1.RevokeAllSessionsResponse
+	(*timestamppb.Timestamp)(nil),           // 44: google.protobuf.Timestamp
 }
 var file_dot_auth_v1_auth_proto_depIdxs = []int32{
-	23, // 0: dot.auth.v1.User.created_at:type_name -> google.protobuf.Timestamp
-	23, // 1: dot.auth.v1.TokenPair.refresh_expires_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: dot.auth.v1.RegisterResponse.user:type_name -> dot.auth.v1.User
-	1,  // 3: dot.auth.v1.LoginResponse.tokens:type_name -> dot.auth.v1.TokenPair
-	0,  // 4: dot.auth.v1.LoginResponse.user:type_name -> dot.auth.v1.User
-	1,  // 5: dot.auth.v1.RefreshResponse.tokens:type_name -> dot.auth.v1.TokenPair
-	0,  // 6: dot.auth.v1.GetUserResponse.user:type_name -> dot.auth.v1.User
-	23, // 7: dot.auth.v1.IntrospectResponse.expires_at:type_name -> google.protobuf.Timestamp
-	0,  // 8: dot.auth.v1.IntrospectResponse.user:type_name -> dot.auth.v1.User
-	23, // 9: dot.auth.v1.IssueServiceTokenRequest.issued_at:type_name -> google.protobuf.Timestamp
-	23, // 10: dot.auth.v1.IssueServiceTokenResponse.expires_at:type_name -> google.protobuf.Timestamp
-	23, // 11: dot.auth.v1.ApiKey.created_at:type_name -> google.protobuf.Timestamp
-	23, // 12: dot.auth.v1.ApiKey.expires_at:type_name -> google.protobuf.Timestamp
-	18, // 13: dot.auth.v1.CreateApiKeyResponse.api_key:type_name -> dot.auth.v1.ApiKey
-	2,  // 14: dot.auth.v1.AuthService.Register:input_type -> dot.auth.v1.RegisterRequest
-	4,  // 15: dot.auth.v1.AuthService.Login:input_type -> dot.auth.v1.LoginRequest
-	6,  // 16: dot.auth.v1.AuthService.Refresh:input_type -> dot.auth.v1.RefreshRequest
-	8,  // 17: dot.auth.v1.AuthService.Logout:input_type -> dot.auth.v1.LogoutRequest
-	10, // 18: dot.auth.v1.AuthService.ChangePassword:input_type -> dot.auth.v1.ChangePasswordRequest
-	12, // 19: dot.auth.v1.AuthService.GetUser:input_type -> dot.auth.v1.GetUserRequest
-	14, // 20: dot.auth.v1.AuthService.Introspect:input_type -> dot.auth.v1.IntrospectRequest
-	16, // 21: dot.auth.v1.AuthService.IssueServiceToken:input_type -> dot.auth.v1.IssueServiceTokenRequest
-	19, // 22: dot.auth.v1.AuthService.CreateApiKey:input_type -> dot.auth.v1.CreateApiKeyRequest
-	21, // 23: dot.auth.v1.AuthService.RevokeApiKey:input_type -> dot.auth.v1.RevokeApiKeyRequest
-	3,  // 24: dot.auth.v1.AuthService.Register:output_type -> dot.auth.v1.RegisterResponse
-	5,  // 25: dot.auth.v1.AuthService.Login:output_type -> dot.auth.v1.LoginResponse
-	7,  // 26: dot.auth.v1.AuthService.Refresh:output_type -> dot.auth.v1.RefreshResponse
-	9,  // 27: dot.auth.v1.AuthService.Logout:output_type -> dot.auth.v1.LogoutResponse
-	11, // 28: dot.auth.v1.AuthService.ChangePassword:output_type -> dot.auth.v1.ChangePasswordResponse
-	13, // 29: dot.auth.v1.AuthService.GetUser:output_type -> dot.auth.v1.GetUserResponse
-	15, // 30: dot.auth.v1.AuthService.Introspect:output_type -> dot.auth.v1.IntrospectResponse
-	17, // 31: dot.auth.v1.AuthService.IssueServiceToken:output_type -> dot.auth.v1.IssueServiceTokenResponse
-	20, // 32: dot.auth.v1.AuthService.CreateApiKey:output_type -> dot.auth.v1.CreateApiKeyResponse
-	22, // 33: dot.auth.v1.AuthService.RevokeApiKey:output_type -> dot.auth.v1.RevokeApiKeyResponse
-	24, // [24:34] is the sub-list for method output_type
-	14, // [14:24] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	44, // 0: dot.auth.v1.User.created_at:type_name -> google.protobuf.Timestamp
+	44, // 1: dot.auth.v1.User.email_verified_at:type_name -> google.protobuf.Timestamp
+	44, // 2: dot.auth.v1.TokenPair.refresh_expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 3: dot.auth.v1.RegisterResponse.user:type_name -> dot.auth.v1.User
+	1,  // 4: dot.auth.v1.LoginResponse.tokens:type_name -> dot.auth.v1.TokenPair
+	0,  // 5: dot.auth.v1.LoginResponse.user:type_name -> dot.auth.v1.User
+	1,  // 6: dot.auth.v1.RefreshResponse.tokens:type_name -> dot.auth.v1.TokenPair
+	0,  // 7: dot.auth.v1.GetUserResponse.user:type_name -> dot.auth.v1.User
+	44, // 8: dot.auth.v1.IntrospectResponse.expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 9: dot.auth.v1.IntrospectResponse.user:type_name -> dot.auth.v1.User
+	44, // 10: dot.auth.v1.IssueServiceTokenRequest.issued_at:type_name -> google.protobuf.Timestamp
+	44, // 11: dot.auth.v1.IssueServiceTokenResponse.expires_at:type_name -> google.protobuf.Timestamp
+	44, // 12: dot.auth.v1.ApiKey.created_at:type_name -> google.protobuf.Timestamp
+	44, // 13: dot.auth.v1.ApiKey.expires_at:type_name -> google.protobuf.Timestamp
+	18, // 14: dot.auth.v1.CreateApiKeyResponse.api_key:type_name -> dot.auth.v1.ApiKey
+	0,  // 15: dot.auth.v1.VerifyEmailResponse.user:type_name -> dot.auth.v1.User
+	0,  // 16: dot.auth.v1.ConfirmEmailChangeResponse.user:type_name -> dot.auth.v1.User
+	44, // 17: dot.auth.v1.SessionInfo.created_at:type_name -> google.protobuf.Timestamp
+	44, // 18: dot.auth.v1.SessionInfo.expires_at:type_name -> google.protobuf.Timestamp
+	37, // 19: dot.auth.v1.ListSessionsResponse.sessions:type_name -> dot.auth.v1.SessionInfo
+	2,  // 20: dot.auth.v1.AuthService.Register:input_type -> dot.auth.v1.RegisterRequest
+	4,  // 21: dot.auth.v1.AuthService.Login:input_type -> dot.auth.v1.LoginRequest
+	6,  // 22: dot.auth.v1.AuthService.Refresh:input_type -> dot.auth.v1.RefreshRequest
+	8,  // 23: dot.auth.v1.AuthService.Logout:input_type -> dot.auth.v1.LogoutRequest
+	10, // 24: dot.auth.v1.AuthService.ChangePassword:input_type -> dot.auth.v1.ChangePasswordRequest
+	12, // 25: dot.auth.v1.AuthService.GetUser:input_type -> dot.auth.v1.GetUserRequest
+	14, // 26: dot.auth.v1.AuthService.Introspect:input_type -> dot.auth.v1.IntrospectRequest
+	16, // 27: dot.auth.v1.AuthService.IssueServiceToken:input_type -> dot.auth.v1.IssueServiceTokenRequest
+	19, // 28: dot.auth.v1.AuthService.CreateApiKey:input_type -> dot.auth.v1.CreateApiKeyRequest
+	21, // 29: dot.auth.v1.AuthService.RevokeApiKey:input_type -> dot.auth.v1.RevokeApiKeyRequest
+	23, // 30: dot.auth.v1.AuthService.VerifyEmail:input_type -> dot.auth.v1.VerifyEmailRequest
+	25, // 31: dot.auth.v1.AuthService.ResendVerificationEmail:input_type -> dot.auth.v1.ResendVerificationEmailRequest
+	27, // 32: dot.auth.v1.AuthService.RequestPasswordReset:input_type -> dot.auth.v1.RequestPasswordResetRequest
+	29, // 33: dot.auth.v1.AuthService.ResetPassword:input_type -> dot.auth.v1.ResetPasswordRequest
+	31, // 34: dot.auth.v1.AuthService.ChangeEmail:input_type -> dot.auth.v1.ChangeEmailRequest
+	33, // 35: dot.auth.v1.AuthService.ConfirmEmailChange:input_type -> dot.auth.v1.ConfirmEmailChangeRequest
+	35, // 36: dot.auth.v1.AuthService.DeleteAccount:input_type -> dot.auth.v1.DeleteAccountRequest
+	38, // 37: dot.auth.v1.AuthService.ListSessions:input_type -> dot.auth.v1.ListSessionsRequest
+	40, // 38: dot.auth.v1.AuthService.RevokeSession:input_type -> dot.auth.v1.RevokeSessionRequest
+	42, // 39: dot.auth.v1.AuthService.RevokeAllSessions:input_type -> dot.auth.v1.RevokeAllSessionsRequest
+	3,  // 40: dot.auth.v1.AuthService.Register:output_type -> dot.auth.v1.RegisterResponse
+	5,  // 41: dot.auth.v1.AuthService.Login:output_type -> dot.auth.v1.LoginResponse
+	7,  // 42: dot.auth.v1.AuthService.Refresh:output_type -> dot.auth.v1.RefreshResponse
+	9,  // 43: dot.auth.v1.AuthService.Logout:output_type -> dot.auth.v1.LogoutResponse
+	11, // 44: dot.auth.v1.AuthService.ChangePassword:output_type -> dot.auth.v1.ChangePasswordResponse
+	13, // 45: dot.auth.v1.AuthService.GetUser:output_type -> dot.auth.v1.GetUserResponse
+	15, // 46: dot.auth.v1.AuthService.Introspect:output_type -> dot.auth.v1.IntrospectResponse
+	17, // 47: dot.auth.v1.AuthService.IssueServiceToken:output_type -> dot.auth.v1.IssueServiceTokenResponse
+	20, // 48: dot.auth.v1.AuthService.CreateApiKey:output_type -> dot.auth.v1.CreateApiKeyResponse
+	22, // 49: dot.auth.v1.AuthService.RevokeApiKey:output_type -> dot.auth.v1.RevokeApiKeyResponse
+	24, // 50: dot.auth.v1.AuthService.VerifyEmail:output_type -> dot.auth.v1.VerifyEmailResponse
+	26, // 51: dot.auth.v1.AuthService.ResendVerificationEmail:output_type -> dot.auth.v1.ResendVerificationEmailResponse
+	28, // 52: dot.auth.v1.AuthService.RequestPasswordReset:output_type -> dot.auth.v1.RequestPasswordResetResponse
+	30, // 53: dot.auth.v1.AuthService.ResetPassword:output_type -> dot.auth.v1.ResetPasswordResponse
+	32, // 54: dot.auth.v1.AuthService.ChangeEmail:output_type -> dot.auth.v1.ChangeEmailResponse
+	34, // 55: dot.auth.v1.AuthService.ConfirmEmailChange:output_type -> dot.auth.v1.ConfirmEmailChangeResponse
+	36, // 56: dot.auth.v1.AuthService.DeleteAccount:output_type -> dot.auth.v1.DeleteAccountResponse
+	39, // 57: dot.auth.v1.AuthService.ListSessions:output_type -> dot.auth.v1.ListSessionsResponse
+	41, // 58: dot.auth.v1.AuthService.RevokeSession:output_type -> dot.auth.v1.RevokeSessionResponse
+	43, // 59: dot.auth.v1.AuthService.RevokeAllSessions:output_type -> dot.auth.v1.RevokeAllSessionsResponse
+	40, // [40:60] is the sub-list for method output_type
+	20, // [20:40] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_dot_auth_v1_auth_proto_init() }
@@ -1567,7 +2653,7 @@ func file_dot_auth_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dot_auth_v1_auth_proto_rawDesc), len(file_dot_auth_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

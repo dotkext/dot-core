@@ -27,6 +27,10 @@ func (Session) Fields() []ent.Field {
 		field.Time("expires_at"),
 		field.Time("revoked_at").Optional().Nillable(),
 		field.String("replaced_by").MaxLen(36).Optional().Nillable(),
+		// Access token minted with this session, so revocation can broadcast
+		// its jti without waiting for expiry.
+		field.String("last_jti").MaxLen(64).Optional().Nillable(),
+		field.Time("last_jti_expires_at").Optional().Nillable(),
 		field.Time("created_at").Default(time.Now).Immutable(),
 		field.String("user_id"),
 	}

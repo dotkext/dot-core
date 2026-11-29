@@ -95,6 +95,34 @@ func (_c *SessionCreate) SetNillableReplacedBy(v *string) *SessionCreate {
 	return _c
 }
 
+// SetLastJti sets the "last_jti" field.
+func (_c *SessionCreate) SetLastJti(v string) *SessionCreate {
+	_c.mutation.SetLastJti(v)
+	return _c
+}
+
+// SetNillableLastJti sets the "last_jti" field if the given value is not nil.
+func (_c *SessionCreate) SetNillableLastJti(v *string) *SessionCreate {
+	if v != nil {
+		_c.SetLastJti(*v)
+	}
+	return _c
+}
+
+// SetLastJtiExpiresAt sets the "last_jti_expires_at" field.
+func (_c *SessionCreate) SetLastJtiExpiresAt(v time.Time) *SessionCreate {
+	_c.mutation.SetLastJtiExpiresAt(v)
+	return _c
+}
+
+// SetNillableLastJtiExpiresAt sets the "last_jti_expires_at" field if the given value is not nil.
+func (_c *SessionCreate) SetNillableLastJtiExpiresAt(v *time.Time) *SessionCreate {
+	if v != nil {
+		_c.SetLastJtiExpiresAt(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *SessionCreate) SetCreatedAt(v time.Time) *SessionCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -217,6 +245,11 @@ func (_c *SessionCreate) check() error {
 			return &ValidationError{Name: "replaced_by", err: fmt.Errorf(`ent: validator failed for field "Session.replaced_by": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.LastJti(); ok {
+		if err := session.LastJtiValidator(v); err != nil {
+			return &ValidationError{Name: "last_jti", err: fmt.Errorf(`ent: validator failed for field "Session.last_jti": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Session.created_at"`)}
 	}
@@ -293,6 +326,14 @@ func (_c *SessionCreate) createSpec() (*Session, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ReplacedBy(); ok {
 		_spec.SetField(session.FieldReplacedBy, field.TypeString, value)
 		_node.ReplacedBy = &value
+	}
+	if value, ok := _c.mutation.LastJti(); ok {
+		_spec.SetField(session.FieldLastJti, field.TypeString, value)
+		_node.LastJti = &value
+	}
+	if value, ok := _c.mutation.LastJtiExpiresAt(); ok {
+		_spec.SetField(session.FieldLastJtiExpiresAt, field.TypeTime, value)
+		_node.LastJtiExpiresAt = &value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(session.FieldCreatedAt, field.TypeTime, value)

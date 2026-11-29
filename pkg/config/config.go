@@ -39,6 +39,16 @@ type Base struct {
 	AuthJWKSURL string `env:"DOT_AUTH_JWKS_URL"`
 	// AuthAudience is the audience every dot access token is minted for.
 	AuthAudience string `env:"DOT_AUTH_AUDIENCE" envDefault:"dot"`
+	// SMTPHost enables outbound transactional email. When empty, services fall
+	// back to a log mailer that prints messages to stdout (dev-friendly).
+	SMTPHost string `env:"DOT_SMTP_HOST"`
+	SMTPPort int    `env:"DOT_SMTP_PORT" envDefault:"587"`
+	// SMTPUsername/SMTPPassword authenticate against the relay when set.
+	SMTPUsername string `env:"DOT_SMTP_USERNAME"`
+	SMTPPassword string `env:"DOT_SMTP_PASSWORD"`
+	SMTPFrom     string `env:"DOT_SMTP_FROM" envDefault:"dot-auth@localhost"`
+	// SMTPTLS is one of none, starttls or tls.
+	SMTPTLS string `env:"DOT_SMTP_TLS" envDefault:"starttls"`
 	// ShutdownTimeout bounds graceful shutdown.
 	ShutdownTimeout time.Duration `env:"DOT_SHUTDOWN_TIMEOUT" envDefault:"15s"`
 }
@@ -70,6 +80,16 @@ func (b *Base) Validate() error {
 	}
 	if b.DBURL == "" {
 		return fmt.Errorf("config: DOT_DB_URL must not be empty")
+	}
+	if b.SMTPHost != "" {
+		if b.SMTPPort <= 0 || b.SMTPPort > 65535 {
+			return fmt.Errorf("config: DOT_SMTP_PORT must be between 1 and 65535")
+		}
+		switch strings.ToLower(b.SMTPTLS) {
+		case "none", "starttls", "tls":
+		default:
+			return fmt.Errorf("config: DOT_SMTP_TLS %q is not valid", b.SMTPTLS)
+		}
 	}
 	return nil
 }

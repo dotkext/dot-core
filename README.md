@@ -131,8 +131,64 @@ grpcurl -plaintext -H "authorization: Bearer <access_token>" \
 3. Refresh tokens are opaque, stored only as SHA-256 hashes, and rotate on every
    use. Replaying a rotated token is treated as theft: the entire session family
    is revoked (`refresh_token_reused`).
-4. `Logout` revokes the refresh session and, when the access token is supplied,
-   adds its `jti` to the revocation stream.
+4. `Logout` revokes the refresh session family and, when the access token is
+   supplied, broadcasts its `jti`.
+
+Every session stores the access-token `jti` it issued, so password changes,
+resets, deletion and "sign out everywhere" invalidate live access tokens
+immediately over NATS instead of waiting for the 15-minute expiry.
+
+### Email verification
+
+- `DOT_AUTH_REQUIRE_EMAIL_VERIFICATION=true` makes `Register` send a 24-hour
+  single-use link and makes `Login` reject unverified accounts
+  (`email_unverified`).
+- `VerifyEmail` consumes the token. `ResendVerificationEmail` invalidates the
+  previous link and is enumeration-safe (it always succeeds).
+- When the flag is false, registration marks the address verified and no email
+  is sent.
+
+### Password reset and email change
+
+- `RequestPasswordReset` emails a 1-hour single-use link, always succeeds, and
+  invalidates outstanding reset links.
+- `ResetPassword` consumes the token, re-hashes the password, signs out every
+  session (broadcasting live jtis), and sends a notification.
+- `ChangeEmail` requires the current password and sends the confirmation to the
+  **new** address; `ConfirmEmailChange` swaps it, marks it verified and notifies
+  the old address.
+
+### Account deletion
+
+`DeleteAccount` requires the password and anonymizes the account: credentials,
+sessions, API keys and outstanding email tokens are destroyed. The row remains
+as a tombstone (`deleted-<uuid>@invalid`, status `deleted`) and the address
+becomes reusable. Pseudonymous audit history is retained.
+
+### Sessions
+
+`ListSessions` shows active devices (IP, user agent, timestamps) and marks the
+current one. `RevokeSession` signs out one device; `RevokeAllSessions` signs out
+everything, optionally keeping the caller (`except_current`). Every revocation
+broadcasts the affected access-token jtis.
+
+### Email delivery
+
+With `DOT_SMTP_HOST` set, messages go through SMTP (STARTTLS by default).
+Without it, a **log mailer** prints the full message, including links, to
+stdout in development; outside development it only warns that delivery is
+unconfigured, so tokens never leak into production logs. Emailed links target
+built-in browser endpoints:
+
+```
+GET  /v1/auth/verify-email?token=...
+GET  /v1/auth/confirm-email-change?token=...
+GET  /v1/auth/reset-password?token=...   (form)
+POST /v1/auth/reset-password             (form submit)
+```
+
+Set `DOT_AUTH_REDIRECT_URL` to send users back to your app after an action with
+`?status=ok|error`; otherwise a small built-in page is rendered.
 
 ### Services (machine-to-machine)
 
@@ -179,7 +235,8 @@ stored; the secret is returned once. Keys carry scopes and are checked by
 | RPC | Auth |
 |---|---|
 | `Register`, `Login`, `Refresh`, `Logout`, `Introspect`, `IssueServiceToken` | public by design |
-| `GetUser`, `ChangePassword`, `CreateApiKey`, `RevokeApiKey` | bearer token required |
+| `VerifyEmail`, `ResendVerificationEmail`, `RequestPasswordReset`, `ResetPassword`, `ConfirmEmailChange` | public by design (single-use tokens and rate limits protect them) |
+| `GetUser`, `ChangePassword`, `ChangeEmail`, `DeleteAccount`, `CreateApiKey`, `RevokeApiKey`, `ListSessions`, `RevokeSession`, `RevokeAllSessions` | bearer token required |
 
 ---
 
@@ -247,6 +304,10 @@ All configuration is environment-only (12-factor). Common variables:
 | `DOT_OTLP_ENDPOINT` | empty | OTLP gRPC traces |
 | `DOT_AUTH_ISSUER` / `DOT_AUTH_AUDIENCE` | `dot-auth` / `dot` | JWT validation |
 | `DOT_AUTH_JWKS_URL` | empty | JWKS URL for downstream services |
+| `DOT_SMTP_HOST` | empty | Enables SMTP; empty uses the log mailer |
+| `DOT_SMTP_PORT` / `DOT_SMTP_TLS` | `587` / `starttls` | Relay port and TLS mode (`none`, `starttls`, `tls`) |
+| `DOT_SMTP_USERNAME` / `DOT_SMTP_PASSWORD` | empty | Optional SMTP AUTH |
+| `DOT_SMTP_FROM` | `dot-auth@localhost` | Envelope sender |
 | `DOT_SHUTDOWN_TIMEOUT` | `15s` | Graceful drain budget |
 
 Auth service only:
@@ -262,6 +323,11 @@ Auth service only:
 | `DOT_AUTH_API_KEY_TTL` | `2160h` | Default API key lifetime |
 | `DOT_AUTH_SERVICE_CLOCK_SKEW` | `5m` | Challenge freshness window |
 | `DOT_AUTH_SERVICE_SEEDS` | empty | JSON service identities created at startup |
+| `DOT_AUTH_REQUIRE_EMAIL_VERIFICATION` | `false` | Block login until the email is verified |
+| `DOT_AUTH_VERIFY_TOKEN_TTL` | `24h` | Verification link lifetime |
+| `DOT_AUTH_RESET_TOKEN_TTL` | `1h` | Password-reset and email-change link lifetime |
+| `DOT_AUTH_LINK_BASE` | `http://localhost:8080` | Public base URL used in emails |
+| `DOT_AUTH_REDIRECT_URL` | empty | Optional browser redirect after token actions |
 
 ---
 
@@ -305,6 +371,11 @@ Coverage highlights:
 - the full identity lifecycle: registration, login, refresh-rotation reuse
   detection, logout revocation, password change, API keys, service challenges,
   key rotation, JWKS publication,
+- email verification, resend invalidation and the unverified-login gate,
+- password reset with immediate access-token revocation,
+- email change, deletion/anonymization and address reuse,
+- session listing, per-device revocation, sign-out-everywhere and ownership
+  isolation,
 - the same lifecycle over a real gRPC connection with interceptors.
 
 ---
@@ -337,6 +408,7 @@ pkg/
   errors/               one domain error model ↔ gRPC statuses
   grpcx/                standard server/client with interceptor chain
   health/               liveness/readiness registry
+  mail/                 SMTP mailer + dev log fallback
   migrate/              ent auto-migration + versioned SQL runner
   ratelimit/            token buckets for expensive endpoints
   telemetry/            slog + OpenTelemetry + Prometheus
@@ -369,16 +441,16 @@ Contributions require a CLA so both licensing paths remain possible.
 - Signing private keys are sealed (AES-256-GCM) with the deployment master key
   and stored centrally, so replicas share one keyset. Rotate the master key with
   a planned migration.
-- Access-token revocation has a bounded delay equal to the longest path between
-  a revocation event and a consumer (normally milliseconds). With the bus
-  disabled, the delay is the access-token TTL (15 minutes).
-- Login is rate-limited per IP/identifier; argon2id is intentionally expensive,
-  and login failures spend comparable CPU for unknown accounts to avoid user
-  enumeration.
-- Refresh-token reuse revokes the whole family. API keys are hashed at rest and
-  shown once.
-- Development defaults (ephemeral master key, published Postgres/NATS) are not
-  production settings. Use managed Postgres, TLS, External Secrets and a real
-  tracing backend.
+- Email tokens are 32 random bytes, stored only as SHA-256 hashes, single-use,
+  TTL-bounded, and invalidate previous tokens of the same kind.
+- Reset and resend requests always succeed, so account existence is not
+  disclosed. Login failures spend comparable CPU for unknown accounts.
+- Access-token revocation is immediate: sessions persist the issued `jti` and
+  every destructive action broadcasts revocations over NATS.
+- Account deletion anonymizes personal data and frees the email address;
+  pseudonymous audit records remain for accountability.
+- Development defaults (ephemeral master key, log mailer, published
+  Postgres/NATS) are not production settings. Use managed Postgres, TLS SMTP,
+  External Secrets and a real tracing backend.
 - Service-to-service tokens rely on each service's private key staying private;
   add mTLS at the mesh layer for defense in depth.

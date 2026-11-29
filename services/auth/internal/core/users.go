@@ -5,6 +5,7 @@ package core
 
 import (
 	"context"
+	"log/slog"
 	"net/mail"
 	"regexp"
 	"strconv"
@@ -17,7 +18,6 @@ import (
 	"github.com/dotcore/dot-core/pkg/errors"
 	"github.com/dotcore/dot-core/services/auth/ent"
 	"github.com/dotcore/dot-core/services/auth/ent/credential"
-	"github.com/dotcore/dot-core/services/auth/ent/session"
 	"github.com/dotcore/dot-core/services/auth/ent/user"
 )
 
@@ -88,13 +88,17 @@ func (s *Service) Register(ctx context.Context, in Registration) (*ent.User, err
 	defer func() { _ = tx.Rollback() }()
 
 	userID := uuid.NewString()
-	created, err := tx.User.Create().
+	createUser := tx.User.Create().
 		SetID(userID).
 		SetEmail(email).
 		SetUsername(username).
 		SetDisplayName(display).
-		SetStatus("active").
-		Save(ctx)
+		SetStatus("active")
+	if !s.cfg.RequireEmailVerification {
+		// Without the verification requirement, registration implies trust.
+		createUser.SetEmailVerifiedAt(s.now())
+	}
+	created, err := createUser.Save(ctx)
 	if err != nil {
 		if ent.IsConstraintError(err) {
 			return nil, errors.AlreadyExists("account_exists", "email or username is already registered")
@@ -113,6 +117,15 @@ func (s *Service) Register(ctx context.Context, in Registration) (*ent.User, err
 	}
 
 	s.audit(ctx, userID, "user.register", email, "", nil)
+
+	if s.cfg.RequireEmailVerification {
+		token, tokenErr := s.issueEmailToken(ctx, userID, emailTokenVerify, "", s.cfg.VerifyTokenTTL)
+		if tokenErr != nil {
+			slog.ErrorContext(ctx, "could not create verification token", "error", tokenErr)
+		} else if sendErr := s.sendVerificationEmail(ctx, created, token); sendErr != nil {
+			slog.WarnContext(ctx, "could not send verification email", "error", sendErr)
+		}
+	}
 	return created, nil
 }
 
@@ -155,6 +168,10 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*ent.User, *Tokens,
 	if found.Status != "active" {
 		return nil, nil, ErrAccountDisabled
 	}
+	if s.cfg.RequireEmailVerification && found.EmailVerifiedAt == nil {
+		s.audit(ctx, found.ID, "login.failed", identifier, in.IP, map[string]string{"reason": "email_unverified"})
+		return nil, nil, ErrEmailUnverified
+	}
 
 	tokens, err := s.issueUserTokens(ctx, found, in.IP, in.UserAgent)
 	if err != nil {
@@ -166,11 +183,11 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*ent.User, *Tokens,
 
 // issueUserTokens creates a new refresh-token family and a matching access token.
 func (s *Service) issueUserTokens(ctx context.Context, u *ent.User, ip, userAgent string) (*Tokens, error) {
-	refresh, _, refreshExp, err := s.createSession(ctx, s.client, u.ID, uuid.NewString(), ip, userAgent)
+	access, jti, accessExp, err := s.signAccess(ctx, u.ID, auth.KindUser, "", []string{ScopeUser})
 	if err != nil {
 		return nil, err
 	}
-	access, _, accessExp, err := s.signAccess(ctx, u.ID, auth.KindUser, "", []string{ScopeUser})
+	refresh, _, refreshExp, err := s.createSession(ctx, s.client, u.ID, uuid.NewString(), ip, userAgent, jti, accessExp)
 	if err != nil {
 		return nil, err
 	}
@@ -217,21 +234,14 @@ func (s *Service) GetUser(ctx context.Context, userID string) (*ent.User, error)
 }
 
 // ChangePassword verifies the current password, stores a new hash and revokes
-// every active session.
+// every session with an immediate jti broadcast.
 func (s *Service) ChangePassword(ctx context.Context, oldPassword, newPassword string) (int, error) {
 	claims, err := auth.RequireUser(ctx)
 	if err != nil {
 		return 0, err
 	}
-	cred, err := s.client.Credential.Query().
-		Where(credential.UserIDEQ(claims.Subject)).
-		Only(ctx)
-	if err != nil {
-		return 0, internalError("credential_lookup_failed", err)
-	}
-	valid, verifyErr := auth.VerifyPassword(cred.PasswordHash, oldPassword)
-	if verifyErr != nil || !valid {
-		return 0, ErrInvalidCredentials
+	if err := s.verifyPasswordForUser(ctx, claims.Subject, oldPassword); err != nil {
+		return 0, err
 	}
 	if err := auth.ValidatePassword(newPassword); err != nil {
 		return 0, err
@@ -241,24 +251,44 @@ func (s *Service) ChangePassword(ctx context.Context, oldPassword, newPassword s
 		return 0, errors.Internal("password_hash_failed", "could not process password").WithCause(err)
 	}
 
-	now := s.now()
-	revoked, err := s.client.Session.Update().
-		Where(session.UserIDEQ(claims.Subject), session.RevokedAtIsNil()).
-		SetRevokedAt(now).
-		Save(ctx)
+	u, err := s.client.User.Get(ctx, claims.Subject)
 	if err != nil {
-		return 0, internalError("session_revoke_failed", err)
+		return 0, internalError("user_lookup_failed", err)
 	}
-	if _, err := s.client.Credential.UpdateOneID(cred.ID).
+	revoked, err := s.revokeUserSessions(ctx, claims.Subject, "", "password_changed")
+	if err != nil {
+		return 0, err
+	}
+	if _, err := s.client.Credential.Update().
+		Where(credential.UserIDEQ(claims.Subject)).
 		SetPasswordHash(newHash).
 		Save(ctx); err != nil {
 		return 0, internalError("credential_update_failed", err)
 	}
 
+	s.sendPasswordChanged(ctx, u)
 	s.audit(ctx, claims.Subject, "user.password_changed", claims.Subject, "", map[string]string{
 		"revoked_sessions": strconv.Itoa(revoked),
 	})
 	return revoked, nil
+}
+
+// verifyPasswordForUser re-proves the current password for sensitive actions.
+func (s *Service) verifyPasswordForUser(ctx context.Context, userID, password string) error {
+	cred, err := s.client.Credential.Query().
+		Where(credential.UserIDEQ(userID)).
+		Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return ErrInvalidCredentials
+		}
+		return internalError("credential_lookup_failed", err)
+	}
+	valid, verifyErr := auth.VerifyPassword(cred.PasswordHash, password)
+	if verifyErr != nil || !valid {
+		return ErrInvalidCredentials
+	}
+	return nil
 }
 
 func validateEmail(email string) error {

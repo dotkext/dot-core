@@ -100,6 +100,48 @@ var (
 			},
 		},
 	}
+	// EmailTokensColumns holds the columns for the "email_tokens" table.
+	EmailTokensColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Unique: true, Size: 36},
+		{Name: "kind", Type: field.TypeString, Size: 32},
+		{Name: "token_hash", Type: field.TypeString, Size: 64},
+		{Name: "target", Type: field.TypeString, Size: 254, Default: ""},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "used_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "user_id", Type: field.TypeString, Size: 36},
+	}
+	// EmailTokensTable holds the schema information for the "email_tokens" table.
+	EmailTokensTable = &schema.Table{
+		Name:       "email_tokens",
+		Columns:    EmailTokensColumns,
+		PrimaryKey: []*schema.Column{EmailTokensColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "email_tokens_users_email_tokens",
+				Columns:    []*schema.Column{EmailTokensColumns[7]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "emailtoken_token_hash",
+				Unique:  true,
+				Columns: []*schema.Column{EmailTokensColumns[2]},
+			},
+			{
+				Name:    "emailtoken_user_id_kind",
+				Unique:  false,
+				Columns: []*schema.Column{EmailTokensColumns[7], EmailTokensColumns[1]},
+			},
+			{
+				Name:    "emailtoken_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{EmailTokensColumns[4]},
+			},
+		},
+	}
 	// RevocationsColumns holds the columns for the "revocations" table.
 	RevocationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString, Unique: true, Size: 64},
@@ -170,6 +212,8 @@ var (
 		{Name: "expires_at", Type: field.TypeTime},
 		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
 		{Name: "replaced_by", Type: field.TypeString, Nullable: true, Size: 36},
+		{Name: "last_jti", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "last_jti_expires_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "user_id", Type: field.TypeString, Size: 36},
 	}
@@ -181,7 +225,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "sessions_users_sessions",
-				Columns:    []*schema.Column{SessionsColumns[9]},
+				Columns:    []*schema.Column{SessionsColumns[11]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -200,7 +244,7 @@ var (
 			{
 				Name:    "session_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{SessionsColumns[9]},
+				Columns: []*schema.Column{SessionsColumns[11]},
 			},
 		},
 	}
@@ -234,6 +278,8 @@ var (
 		{Name: "username", Type: field.TypeString, Size: 64},
 		{Name: "display_name", Type: field.TypeString, Size: 128, Default: ""},
 		{Name: "status", Type: field.TypeString, Size: 16, Default: "active"},
+		{Name: "email_verified_at", Type: field.TypeTime, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 	}
@@ -260,6 +306,7 @@ var (
 		APIKeysTable,
 		AuditLogsTable,
 		CredentialsTable,
+		EmailTokensTable,
 		RevocationsTable,
 		ServiceIdentitiesTable,
 		ServiceNoncesTable,
@@ -272,5 +319,6 @@ var (
 func init() {
 	APIKeysTable.ForeignKeys[0].RefTable = UsersTable
 	CredentialsTable.ForeignKeys[0].RefTable = UsersTable
+	EmailTokensTable.ForeignKeys[0].RefTable = UsersTable
 	SessionsTable.ForeignKeys[0].RefTable = UsersTable
 }

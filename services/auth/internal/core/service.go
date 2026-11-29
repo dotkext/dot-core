@@ -26,6 +26,7 @@ import (
 	"github.com/dotcore/dot-core/pkg/auth"
 	"github.com/dotcore/dot-core/pkg/bus"
 	"github.com/dotcore/dot-core/pkg/errors"
+	"github.com/dotcore/dot-core/pkg/mail"
 	"github.com/dotcore/dot-core/pkg/ratelimit"
 	"github.com/dotcore/dot-core/services/auth/ent"
 	"github.com/dotcore/dot-core/services/auth/internal/keyring"
@@ -44,6 +45,7 @@ var (
 	ErrInvalidRefresh     = errors.Unauthenticated("invalid_refresh_token", "refresh token is invalid or expired")
 	ErrRefreshReused      = errors.Unauthenticated("refresh_token_reused", "refresh token reuse detected; session family revoked")
 	ErrRegistrationClosed = errors.PermissionDenied("registration_disabled", "registration is disabled")
+	ErrEmailUnverified    = errors.Unauthenticated("email_unverified", "verify your email address before signing in")
 )
 
 // Service is the master auth application.
@@ -54,14 +56,24 @@ type Service struct {
 	bus      *bus.Bus
 	denylist *auth.Denylist
 	verifier *auth.Verifier
+	mailer   mail.Mailer
 
 	loginLimiter *ratelimit.Limiter
+	emailLimiter *ratelimit.Limiter
 	now          func() time.Time
 	clockSkew    time.Duration
 }
 
+// Option customizes the application (tests, alternative transports).
+type Option func(*Service)
+
+// WithMailer overrides the mail transport.
+func WithMailer(m mail.Mailer) Option {
+	return func(s *Service) { s.mailer = m }
+}
+
 // New wires the application. eventBus and denylist may be nil.
-func New(cfg *Config, client *ent.Client, keys *keyring.Keyring, eventBus *bus.Bus, denylist *auth.Denylist) *Service {
+func New(cfg *Config, client *ent.Client, keys *keyring.Keyring, eventBus *bus.Bus, denylist *auth.Denylist, opts ...Option) *Service {
 	if denylist == nil {
 		denylist = auth.NewDenylist()
 	}
@@ -72,8 +84,15 @@ func New(cfg *Config, client *ent.Client, keys *keyring.Keyring, eventBus *bus.B
 		bus:          eventBus,
 		denylist:     denylist,
 		loginLimiter: ratelimit.New(1, 10),
+		emailLimiter: ratelimit.New(0.2, 3),
 		now:          func() time.Time { return time.Now().UTC() },
 		clockSkew:    cfg.ServiceClockSkew,
+	}
+	for _, opt := range opts {
+		opt(s)
+	}
+	if s.mailer == nil {
+		s.mailer = &mail.LogMailer{Logger: slog.Default()}
 	}
 	s.verifier = auth.NewLocalVerifier(
 		func(ctx context.Context) (jwk.Set, error) { return keys.PublicSet(ctx) },
@@ -137,7 +156,8 @@ func (s *Service) signAccess(ctx context.Context, subject, kind, service string,
 }
 
 // createSession stores a new refresh token (hashed) and returns the plaintext.
-func (s *Service) createSession(ctx context.Context, client *ent.Client, userID, familyID, ip, userAgent string) (plain, sessionID string, expiresAt time.Time, err error) {
+// The access token identity is stored alongside so revocation can broadcast it.
+func (s *Service) createSession(ctx context.Context, client *ent.Client, userID, familyID, ip, userAgent, jti string, jtiExpiresAt time.Time) (plain, sessionID string, expiresAt time.Time, err error) {
 	plain, err = auth.RandomToken(32)
 	if err != nil {
 		return "", "", time.Time{}, errors.Internal("random_failed", "could not generate refresh token").WithCause(err)
@@ -145,16 +165,18 @@ func (s *Service) createSession(ctx context.Context, client *ent.Client, userID,
 	expiresAt = s.now().Add(s.cfg.RefreshTTL)
 	sessionID = uuid.NewString()
 
-	_, err = client.Session.Create().
+	create := client.Session.Create().
 		SetID(sessionID).
 		SetFamilyID(familyID).
 		SetTokenHash(hashToken(plain)).
 		SetUserID(userID).
 		SetIP(ip).
 		SetUserAgent(truncate(userAgent, 512)).
-		SetExpiresAt(expiresAt).
-		Save(ctx)
-	if err != nil {
+		SetExpiresAt(expiresAt)
+	if jti != "" {
+		create.SetLastJti(jti).SetLastJtiExpiresAt(jtiExpiresAt)
+	}
+	if _, err = create.Save(ctx); err != nil {
 		return "", "", time.Time{}, errors.Internal("session_create_failed", "could not create session").WithCause(err)
 	}
 	return plain, sessionID, expiresAt, nil
@@ -230,6 +252,17 @@ func (s *Service) audit(ctx context.Context, actor, action, target, ip string, m
 func hashToken(token string) string {
 	sum := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(sum[:])
+}
+
+// publishUserEvent reports identity lifecycle changes to interested services.
+func (s *Service) publishUserEvent(ctx context.Context, userID, action string) {
+	if s.bus == nil {
+		return
+	}
+	event := &busv1.UserEvent{UserId: userID, Action: action}
+	if err := s.bus.Publish(ctx, auth.SubjectUsers, "auth.user."+action, event, nil); err != nil {
+		slog.WarnContext(ctx, "could not publish user event", "action", action, "error", err)
+	}
 }
 
 func marshalScopes(scopes []string) string {

@@ -32,6 +32,10 @@ type Session struct {
 	RevokedAt *time.Time `json:"revoked_at,omitempty"`
 	// ReplacedBy holds the value of the "replaced_by" field.
 	ReplacedBy *string `json:"replaced_by,omitempty"`
+	// LastJti holds the value of the "last_jti" field.
+	LastJti *string `json:"last_jti,omitempty"`
+	// LastJtiExpiresAt holds the value of the "last_jti_expires_at" field.
+	LastJtiExpiresAt *time.Time `json:"last_jti_expires_at,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UserID holds the value of the "user_id" field.
@@ -67,9 +71,9 @@ func (*Session) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case session.FieldID, session.FieldFamilyID, session.FieldTokenHash, session.FieldUserAgent, session.FieldIP, session.FieldReplacedBy, session.FieldUserID:
+		case session.FieldID, session.FieldFamilyID, session.FieldTokenHash, session.FieldUserAgent, session.FieldIP, session.FieldReplacedBy, session.FieldLastJti, session.FieldUserID:
 			values[i] = new(sql.NullString)
-		case session.FieldExpiresAt, session.FieldRevokedAt, session.FieldCreatedAt:
+		case session.FieldExpiresAt, session.FieldRevokedAt, session.FieldLastJtiExpiresAt, session.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -135,6 +139,20 @@ func (_m *Session) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ReplacedBy = new(string)
 				*_m.ReplacedBy = value.String
+			}
+		case session.FieldLastJti:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field last_jti", values[i])
+			} else if value.Valid {
+				_m.LastJti = new(string)
+				*_m.LastJti = value.String
+			}
+		case session.FieldLastJtiExpiresAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field last_jti_expires_at", values[i])
+			} else if value.Valid {
+				_m.LastJtiExpiresAt = new(time.Time)
+				*_m.LastJtiExpiresAt = value.Time
 			}
 		case session.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -212,6 +230,16 @@ func (_m *Session) String() string {
 	if v := _m.ReplacedBy; v != nil {
 		builder.WriteString("replaced_by=")
 		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.LastJti; v != nil {
+		builder.WriteString("last_jti=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.LastJtiExpiresAt; v != nil {
+		builder.WriteString("last_jti_expires_at=")
+		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")

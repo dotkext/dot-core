@@ -100,6 +100,16 @@ func ReplacedBy(v string) predicate.Session {
 	return predicate.Session(sql.FieldEQ(FieldReplacedBy, v))
 }
 
+// LastJti applies equality check predicate on the "last_jti" field. It's identical to LastJtiEQ.
+func LastJti(v string) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldLastJti, v))
+}
+
+// LastJtiExpiresAt applies equality check predicate on the "last_jti_expires_at" field. It's identical to LastJtiExpiresAtEQ.
+func LastJtiExpiresAt(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldLastJtiExpiresAt, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.Session {
 	return predicate.Session(sql.FieldEQ(FieldCreatedAt, v))
@@ -533,6 +543,131 @@ func ReplacedByEqualFold(v string) predicate.Session {
 // ReplacedByContainsFold applies the ContainsFold predicate on the "replaced_by" field.
 func ReplacedByContainsFold(v string) predicate.Session {
 	return predicate.Session(sql.FieldContainsFold(FieldReplacedBy, v))
+}
+
+// LastJtiEQ applies the EQ predicate on the "last_jti" field.
+func LastJtiEQ(v string) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldLastJti, v))
+}
+
+// LastJtiNEQ applies the NEQ predicate on the "last_jti" field.
+func LastJtiNEQ(v string) predicate.Session {
+	return predicate.Session(sql.FieldNEQ(FieldLastJti, v))
+}
+
+// LastJtiIn applies the In predicate on the "last_jti" field.
+func LastJtiIn(vs ...string) predicate.Session {
+	return predicate.Session(sql.FieldIn(FieldLastJti, vs...))
+}
+
+// LastJtiNotIn applies the NotIn predicate on the "last_jti" field.
+func LastJtiNotIn(vs ...string) predicate.Session {
+	return predicate.Session(sql.FieldNotIn(FieldLastJti, vs...))
+}
+
+// LastJtiGT applies the GT predicate on the "last_jti" field.
+func LastJtiGT(v string) predicate.Session {
+	return predicate.Session(sql.FieldGT(FieldLastJti, v))
+}
+
+// LastJtiGTE applies the GTE predicate on the "last_jti" field.
+func LastJtiGTE(v string) predicate.Session {
+	return predicate.Session(sql.FieldGTE(FieldLastJti, v))
+}
+
+// LastJtiLT applies the LT predicate on the "last_jti" field.
+func LastJtiLT(v string) predicate.Session {
+	return predicate.Session(sql.FieldLT(FieldLastJti, v))
+}
+
+// LastJtiLTE applies the LTE predicate on the "last_jti" field.
+func LastJtiLTE(v string) predicate.Session {
+	return predicate.Session(sql.FieldLTE(FieldLastJti, v))
+}
+
+// LastJtiContains applies the Contains predicate on the "last_jti" field.
+func LastJtiContains(v string) predicate.Session {
+	return predicate.Session(sql.FieldContains(FieldLastJti, v))
+}
+
+// LastJtiHasPrefix applies the HasPrefix predicate on the "last_jti" field.
+func LastJtiHasPrefix(v string) predicate.Session {
+	return predicate.Session(sql.FieldHasPrefix(FieldLastJti, v))
+}
+
+// LastJtiHasSuffix applies the HasSuffix predicate on the "last_jti" field.
+func LastJtiHasSuffix(v string) predicate.Session {
+	return predicate.Session(sql.FieldHasSuffix(FieldLastJti, v))
+}
+
+// LastJtiIsNil applies the IsNil predicate on the "last_jti" field.
+func LastJtiIsNil() predicate.Session {
+	return predicate.Session(sql.FieldIsNull(FieldLastJti))
+}
+
+// LastJtiNotNil applies the NotNil predicate on the "last_jti" field.
+func LastJtiNotNil() predicate.Session {
+	return predicate.Session(sql.FieldNotNull(FieldLastJti))
+}
+
+// LastJtiEqualFold applies the EqualFold predicate on the "last_jti" field.
+func LastJtiEqualFold(v string) predicate.Session {
+	return predicate.Session(sql.FieldEqualFold(FieldLastJti, v))
+}
+
+// LastJtiContainsFold applies the ContainsFold predicate on the "last_jti" field.
+func LastJtiContainsFold(v string) predicate.Session {
+	return predicate.Session(sql.FieldContainsFold(FieldLastJti, v))
+}
+
+// LastJtiExpiresAtEQ applies the EQ predicate on the "last_jti_expires_at" field.
+func LastJtiExpiresAtEQ(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldEQ(FieldLastJtiExpiresAt, v))
+}
+
+// LastJtiExpiresAtNEQ applies the NEQ predicate on the "last_jti_expires_at" field.
+func LastJtiExpiresAtNEQ(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldNEQ(FieldLastJtiExpiresAt, v))
+}
+
+// LastJtiExpiresAtIn applies the In predicate on the "last_jti_expires_at" field.
+func LastJtiExpiresAtIn(vs ...time.Time) predicate.Session {
+	return predicate.Session(sql.FieldIn(FieldLastJtiExpiresAt, vs...))
+}
+
+// LastJtiExpiresAtNotIn applies the NotIn predicate on the "last_jti_expires_at" field.
+func LastJtiExpiresAtNotIn(vs ...time.Time) predicate.Session {
+	return predicate.Session(sql.FieldNotIn(FieldLastJtiExpiresAt, vs...))
+}
+
+// LastJtiExpiresAtGT applies the GT predicate on the "last_jti_expires_at" field.
+func LastJtiExpiresAtGT(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldGT(FieldLastJtiExpiresAt, v))
+}
+
+// LastJtiExpiresAtGTE applies the GTE predicate on the "last_jti_expires_at" field.
+func LastJtiExpiresAtGTE(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldGTE(FieldLastJtiExpiresAt, v))
+}
+
+// LastJtiExpiresAtLT applies the LT predicate on the "last_jti_expires_at" field.
+func LastJtiExpiresAtLT(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldLT(FieldLastJtiExpiresAt, v))
+}
+
+// LastJtiExpiresAtLTE applies the LTE predicate on the "last_jti_expires_at" field.
+func LastJtiExpiresAtLTE(v time.Time) predicate.Session {
+	return predicate.Session(sql.FieldLTE(FieldLastJtiExpiresAt, v))
+}
+
+// LastJtiExpiresAtIsNil applies the IsNil predicate on the "last_jti_expires_at" field.
+func LastJtiExpiresAtIsNil() predicate.Session {
+	return predicate.Session(sql.FieldIsNull(FieldLastJtiExpiresAt))
+}
+
+// LastJtiExpiresAtNotNil applies the NotNil predicate on the "last_jti_expires_at" field.
+func LastJtiExpiresAtNotNil() predicate.Session {
+	return predicate.Session(sql.FieldNotNull(FieldLastJtiExpiresAt))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

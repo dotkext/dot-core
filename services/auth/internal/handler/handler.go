@@ -31,7 +31,8 @@ var _ authv1.AuthServiceServer = (*Handler)(nil)
 func New(svc *core.Service) *Handler { return &Handler{svc: svc} }
 
 // PublicMethods lists RPCs that must bypass bearer-token verification: they
-// either establish identity (login, refresh) or serve infrastructure.
+// either establish identity (login, refresh), consume emailed tokens, or serve
+// infrastructure.
 func PublicMethods() []string {
 	return []string{
 		"/dot.auth.v1.AuthService/Register",
@@ -40,6 +41,11 @@ func PublicMethods() []string {
 		"/dot.auth.v1.AuthService/Logout",
 		"/dot.auth.v1.AuthService/Introspect",
 		"/dot.auth.v1.AuthService/IssueServiceToken",
+		"/dot.auth.v1.AuthService/VerifyEmail",
+		"/dot.auth.v1.AuthService/ResendVerificationEmail",
+		"/dot.auth.v1.AuthService/RequestPasswordReset",
+		"/dot.auth.v1.AuthService/ResetPassword",
+		"/dot.auth.v1.AuthService/ConfirmEmailChange",
 	}
 }
 
@@ -91,10 +97,7 @@ func (h *Handler) ChangePassword(ctx context.Context, req *authv1.ChangePassword
 	if err != nil {
 		return nil, err
 	}
-	if revoked > 1<<31-1 {
-		revoked = 1<<31 - 1
-	}
-	return &authv1.ChangePasswordResponse{RevokedSessions: int32(revoked)}, nil //nolint:gosec // clamped to int32 above
+	return &authv1.ChangePasswordResponse{RevokedSessions: clampInt32(revoked)}, nil
 }
 
 func (h *Handler) GetUser(ctx context.Context, req *authv1.GetUserRequest) (*authv1.GetUserResponse, error) {
@@ -178,11 +181,114 @@ func (h *Handler) RevokeApiKey(ctx context.Context, req *authv1.RevokeApiKeyRequ
 	return &authv1.RevokeApiKeyResponse{Revoked: revoked}, nil
 }
 
+func (h *Handler) VerifyEmail(ctx context.Context, req *authv1.VerifyEmailRequest) (*authv1.VerifyEmailResponse, error) {
+	u, err := h.svc.VerifyEmail(ctx, req.GetToken())
+	if err != nil {
+		return nil, err
+	}
+	return &authv1.VerifyEmailResponse{User: toProtoUser(u)}, nil
+}
+
+func (h *Handler) ResendVerificationEmail(ctx context.Context, req *authv1.ResendVerificationEmailRequest) (*authv1.ResendVerificationEmailResponse, error) {
+	ip, _ := clientInfo(ctx)
+	if err := h.svc.ResendVerification(ctx, req.GetEmail(), ip); err != nil {
+		return nil, err
+	}
+	return &authv1.ResendVerificationEmailResponse{}, nil
+}
+
+func (h *Handler) RequestPasswordReset(ctx context.Context, req *authv1.RequestPasswordResetRequest) (*authv1.RequestPasswordResetResponse, error) {
+	ip, _ := clientInfo(ctx)
+	if err := h.svc.RequestPasswordReset(ctx, req.GetEmail(), ip); err != nil {
+		return nil, err
+	}
+	return &authv1.RequestPasswordResetResponse{}, nil
+}
+
+func (h *Handler) ResetPassword(ctx context.Context, req *authv1.ResetPasswordRequest) (*authv1.ResetPasswordResponse, error) {
+	revoked, err := h.svc.ResetPassword(ctx, req.GetToken(), req.GetNewPassword())
+	if err != nil {
+		return nil, err
+	}
+	return &authv1.ResetPasswordResponse{RevokedSessions: clampInt32(revoked)}, nil
+}
+
+func (h *Handler) ChangeEmail(ctx context.Context, req *authv1.ChangeEmailRequest) (*authv1.ChangeEmailResponse, error) {
+	if err := h.svc.ChangeEmail(ctx, req.GetPassword(), req.GetNewEmail()); err != nil {
+		return nil, err
+	}
+	return &authv1.ChangeEmailResponse{}, nil
+}
+
+func (h *Handler) ConfirmEmailChange(ctx context.Context, req *authv1.ConfirmEmailChangeRequest) (*authv1.ConfirmEmailChangeResponse, error) {
+	u, err := h.svc.ConfirmEmailChange(ctx, req.GetToken())
+	if err != nil {
+		return nil, err
+	}
+	return &authv1.ConfirmEmailChangeResponse{User: toProtoUser(u)}, nil
+}
+
+func (h *Handler) DeleteAccount(ctx context.Context, req *authv1.DeleteAccountRequest) (*authv1.DeleteAccountResponse, error) {
+	deleted, err := h.svc.DeleteAccount(ctx, req.GetPassword())
+	if err != nil {
+		return nil, err
+	}
+	return &authv1.DeleteAccountResponse{Deleted: deleted}, nil
+}
+
+func (h *Handler) ListSessions(ctx context.Context, _ *authv1.ListSessionsRequest) (*authv1.ListSessionsResponse, error) {
+	result, err := h.svc.ListSessions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &authv1.ListSessionsResponse{
+		CurrentSessionId: result.CurrentSessionID,
+		Sessions:         make([]*authv1.SessionInfo, 0, len(result.Sessions)),
+	}
+	for _, view := range result.Sessions {
+		out.Sessions = append(out.Sessions, &authv1.SessionInfo{
+			Id:        view.ID,
+			Ip:        view.IP,
+			UserAgent: view.UserAgent,
+			CreatedAt: timestamppb.New(view.CreatedAt),
+			ExpiresAt: timestamppb.New(view.ExpiresAt),
+		})
+	}
+	return out, nil
+}
+
+func (h *Handler) RevokeSession(ctx context.Context, req *authv1.RevokeSessionRequest) (*authv1.RevokeSessionResponse, error) {
+	revoked, current, err := h.svc.RevokeSession(ctx, req.GetSessionId())
+	if err != nil {
+		return nil, err
+	}
+	return &authv1.RevokeSessionResponse{Revoked: revoked, RevokedCurrent: current}, nil
+}
+
+func (h *Handler) RevokeAllSessions(ctx context.Context, req *authv1.RevokeAllSessionsRequest) (*authv1.RevokeAllSessionsResponse, error) {
+	revoked, err := h.svc.RevokeAllSessions(ctx, req.GetExceptCurrent())
+	if err != nil {
+		return nil, err
+	}
+	return &authv1.RevokeAllSessionsResponse{Revoked: clampInt32(revoked)}, nil
+}
+
+func clampInt32(n int) int32 {
+	switch {
+	case n > 1<<31-1:
+		return 1<<31 - 1
+	case n < -1<<31:
+		return -1 << 31
+	default:
+		return int32(n) //nolint:gosec // clamped above
+	}
+}
+
 func toProtoUser(u *ent.User) *authv1.User {
 	if u == nil {
 		return nil
 	}
-	return &authv1.User{
+	out := &authv1.User{
 		Id:          u.ID,
 		Email:       u.Email,
 		Username:    u.Username,
@@ -190,6 +296,11 @@ func toProtoUser(u *ent.User) *authv1.User {
 		Status:      u.Status,
 		CreatedAt:   timestamppb.New(u.CreatedAt),
 	}
+	if u.EmailVerifiedAt != nil {
+		out.EmailVerified = true
+		out.EmailVerifiedAt = timestamppb.New(*u.EmailVerifiedAt)
+	}
+	return out
 }
 
 func toProtoTokens(t *core.Tokens) *authv1.TokenPair {

@@ -16,6 +16,7 @@ x-auth-env: &auth-env
   DOT_NATS_URL: nats://nats:4222
   DOT_AUTH_ISSUER: dot-auth
   DOT_AUTH_AUDIENCE: dot
+  DOT_AUTH_LINK_BASE: http://localhost:8080
   DOT_AUTH_MASTER_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
   DOT_OTLP_ENDPOINT: otel-collector:4317
 
