@@ -1,0 +1,381 @@
+# dot-core
+
+The foundation of the **dot service ecosystem**: a Go microservice kernel plus
+the master identity provider. New services are built *from* this repository —
+they import its packages, reuse its contracts and inherit its operational
+behavior — so every hard problem is solved once.
+
+**Guiding principle:** make the tenth service as cheap as the second. Everything
+that would be copy-pasted between services lives in `pkg/`; everything a service
+author would otherwise decide alone (errors, auth, telemetry, migrations,
+shutdown) has exactly one blessed implementation.
+
+---
+
+## Contents
+
+- [Architecture](#architecture)
+- [Quickstart](#quickstart)
+- [Authentication model](#authentication-model)
+- [Database compatibility](#database-compatibility)
+- [Adding a service](#adding-a-service)
+- [Configuration](#configuration)
+- [Observability and scaling](#observability-and-scaling)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Project layout](#project-layout)
+- [Security notes and limits](#security-notes-and-limits)
+
+---
+
+## Architecture
+
+```
+                     ┌─────────────────────────────────────────────┐
+                     │                 dot-core                    │
+                     │                                             │
+                     │  api/proto ──► gen/      (reusable API)     │
+                     │  pkg/*                   (shared kernel)    │
+                     │  services/auth           (master identity)  │
+                     │  tools/newservice        (scaffolding)      │
+                     └──────────────────────┬──────────────────────┘
+                                            │ imported as a Go module
+        ┌──────────────┬───────────────┬─────┴─────────┬──────────────┐
+        ▼              ▼               ▼               ▼              ▼
+    dot-billing     dot-notifier   dot-reporting   dot-<any>     (future)
+        │              │               │               │
+        └────────── gRPC (typed, round-robin) ─────────┘
+                       │                       │
+                 ┌─────▼──────┐         ┌──────▼───────┐
+                 │  Postgres  │   or    │    SQLite    │
+                 │ (cluster)  │         │ (dev/edge)   │
+                 └────────────┘         └──────────────┘
+                       │
+                 ┌─────▼──────────┐
+                 │ NATS JetStream │  events, revocations, integrations
+                 └────────────────┘
+                       │
+              ┌────────▼─────────┐
+              │  dot-auth (JWKS) │  all services verify tokens locally
+              └──────────────────┘
+```
+
+Two rules create the whole design:
+
+1. **One authenticator, many verifiers.** Only `dot-auth` sees credentials.
+   It signs short-lived EdDSA JWTs and publishes a JWKS document. Every other
+   service verifies tokens locally against cached keys — authentication adds no
+   network hop and cannot become a scaling bottleneck.
+2. **Contracts, not glue.** `api/proto` is the single source of truth. Generated
+   clients/servers are committed, so consumers need no protobuf toolchain.
+
+---
+
+## Quickstart
+
+### With Docker Compose (Postgres + NATS + auth)
+
+```sh
+docker compose -f deploy/compose/docker-compose.yml up --build
+```
+
+The service is then reachable at `localhost:50051` (gRPC) and
+`localhost:8080` (health, metrics, JWKS).
+
+### Local, zero external dependencies (SQLite, no bus)
+
+```sh
+DOT_ENV=dev DOT_DB_URL=sqlite://./tmp/dot.db \
+  go run ./services/auth/cmd/auth
+```
+
+Try the public surface:
+
+```sh
+curl -s http://localhost:8080/.well-known/jwks.json | jq .
+curl -s http://localhost:8080/readyz
+```
+
+Register and log in with any gRPC client (example with
+[grpcurl](https://github.com/fullstorydev/grpcurl)):
+
+```sh
+grpcurl -plaintext -d '{
+  "email": "alice@example.com",
+  "username": "alice",
+  "password": "correct horse battery staple"
+}' localhost:50051 dot.auth.v1.AuthService/Register
+
+grpcurl -plaintext -d '{"identifier":"alice","password":"correct horse battery staple"}' \
+  localhost:50051 dot.auth.v1.AuthService/Login
+```
+
+Use the returned access token on protected calls:
+
+```sh
+grpcurl -plaintext -H "authorization: Bearer <access_token>" \
+  localhost:50051 dot.auth.v1.AuthService/GetUser
+```
+
+---
+
+## Authentication model
+
+### Humans
+
+1. `Register` creates a user; passwords are hashed with **argon2id** (parameters
+   are embedded in the hash, so they can be raised later).
+2. `Login` returns a 15-minute access JWT and a rotating refresh token.
+3. Refresh tokens are opaque, stored only as SHA-256 hashes, and rotate on every
+   use. Replaying a rotated token is treated as theft: the entire session family
+   is revoked (`refresh_token_reused`).
+4. `Logout` revokes the refresh session and, when the access token is supplied,
+   adds its `jti` to the revocation stream.
+
+### Services (machine-to-machine)
+
+Each service owns an Ed25519 keypair registered with the master. To obtain a
+token it signs a single-use challenge:
+
+```go
+nonce := make([]byte, 32)
+rand.Read(nonce)
+issuedAt := time.Now()
+sig := auth.SignServiceChallenge(priv, "dot-billing", issuedAt, nonce)
+// IssueServiceToken(service_name, nonce, issued_at, signature, scopes)
+```
+
+The master verifies the signature, rejects stale timestamps and replayed
+nonces, checks that requested scopes are a subset of the registration, and mints
+a short-lived `kind=service` token. No shared secrets, no PKI to operate.
+
+Register service identities at bootstrap with `DOT_AUTH_SERVICE_SEEDS`:
+
+```json
+[{"name":"dot-billing","public_key":"<base64 ed25519 public key>","scopes":["users:read"]}]
+```
+
+### API keys
+
+`CreateApiKey` mints a `dot_<id>_<secret>` key. Only the hash and prefix are
+stored; the secret is returned once. Keys carry scopes and are checked by
+`Introspect`.
+
+### Verification and revocation
+
+- Downstream services run `auth.NewRemoteVerifier(...)` against
+  `/.well-known/jwks.json`. Keys are cached, and an unknown `kid` triggers an
+  immediate refresh (rotation is seamless).
+- `pkg/grpcx` installs the verifier as an interceptor; handlers call
+  `auth.RequireScopes(ctx, ...)`.
+- Revocations are broadcast on `dot.auth.revocations`. Every service keeps a
+  small local denylist, so revocation is immediate and *distributed* — no
+  per-request introspection call.
+- Access tokens live 15 minutes, which bounds the exposure window even when the
+  bus is disabled.
+
+| RPC | Auth |
+|---|---|
+| `Register`, `Login`, `Refresh`, `Logout`, `Introspect`, `IssueServiceToken` | public by design |
+| `GetUser`, `ChangePassword`, `CreateApiKey`, `RevokeApiKey` | bearer token required |
+
+---
+
+## Database compatibility
+
+One URL selects the engine; no code branches on it:
+
+```
+DOT_DB_URL=postgres://user:pass@host:5432/dot?sslmode=disable
+DOT_DB_URL=sqlite://./data/dot.db
+```
+
+- **Postgres** — production, clustered. `pgx` pool with sane limits.
+- **SQLite** — development, tests and single-node edge deployments. Pure-Go
+  `modernc.org/sqlite`, so builds stay CGO-free and work on Windows and in
+  distroless containers. WAL, `busy_timeout`, foreign keys and synchronous mode
+  are applied automatically.
+
+### The portable-schema rulebook
+
+| Rule | Why |
+|---|---|
+| IDs generated in application code (UUID) | No `pgcrypto`/`uuid-ossp` dependency |
+| No Postgres arrays or native enums | Not portable; use JSON text or lookup tables |
+| JSON stored as text + app codec | Identical semantics on both engines |
+| Timestamps owned by ent | No dialect-specific casts |
+| Case-insensitive lookups on normalized values | `lower()`/normalized columns, not `ILIKE` |
+| No dialect-specific SQL in repositories | The parity suite must pass on both |
+
+### How compatibility is enforced
+
+`pkg/testing` provides isolated in-memory SQLite databases; the auth test suite
+is parameterized by engine. CI runs it twice — SQLite and a Postgres service
+container (`DOT_TEST_POSTGRES_URL`). Any dialect drift fails the build. That is
+what "100% compatibility" means in practice.
+
+### Migrations
+
+Development and tests use ent's schema-first auto-migration, which produces
+equivalent schemas on both engines. `pkg/migrate.Apply` also supports versioned
+`.sql` files (`postgres/`, `sqlite/` subdirectories) for production review
+workflows; generate them from the same ent schema with the
+[Atlas](https://atlasgo.io/) CLI. The ent graph remains the single source of
+truth.
+
+---
+
+## Adding a service
+
+```sh
+task new:service -- billing
+# or: go run ./tools/newservice -name billing
+```
+
+The generator emits a service that already has:
+
+- the standard gRPC server with recovery, metrics, tracing, logging, auth and
+  error translation,
+- dual-database wiring,
+- health/readiness endpoints and graceful shutdown,
+- an optional NATS connection,
+- a distroless Dockerfile and README.
+
+Then define `api/proto/dot/billing/v1/billing.proto`, run `buf generate`, and
+register the generated server in `main.go`. Business logic goes in
+`internal/core`; transport adapters in `internal/handler`.
+
+---
+
+## Configuration
+
+All configuration is environment-only (12-factor). Common variables:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DOT_ENV` | `dev` | `dev`, `staging`, `prod`. Enables pretty logs in dev. |
+| `DOT_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
+| `DOT_GRPC_ADDR` | `:50051` | gRPC listen address |
+| `DOT_HTTP_ADDR` | `:8080` | HTTP (health/metrics/JWKS) listen address |
+| `DOT_DB_URL` | `sqlite://./data/dot.db` | `postgres://` or `sqlite://` |
+| `DOT_NATS_URL` | empty | Enables the event bus |
+| `DOT_OTLP_ENDPOINT` | empty | OTLP gRPC traces |
+| `DOT_AUTH_ISSUER` / `DOT_AUTH_AUDIENCE` | `dot-auth` / `dot` | JWT validation |
+| `DOT_AUTH_JWKS_URL` | empty | JWKS URL for downstream services |
+| `DOT_SHUTDOWN_TIMEOUT` | `15s` | Graceful drain budget |
+
+Auth service only:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DOT_AUTH_MASTER_KEY` | — | **Required outside dev.** 32-byte base64/hex key sealing signing keys |
+| `DOT_AUTH_ACCESS_TTL` | `15m` | Access token lifetime |
+| `DOT_AUTH_REFRESH_TTL` | `720h` | Refresh token lifetime |
+| `DOT_AUTH_KEY_ROTATION_INTERVAL` | `168h` | Max age of the active signing key |
+| `DOT_AUTH_KEY_GRACE` | `720h` | How long retired public keys stay published |
+| `DOT_AUTH_ALLOW_REGISTRATION` | `true` | Public registration gate |
+| `DOT_AUTH_API_KEY_TTL` | `2160h` | Default API key lifetime |
+| `DOT_AUTH_SERVICE_CLOCK_SKEW` | `5m` | Challenge freshness window |
+| `DOT_AUTH_SERVICE_SEEDS` | empty | JSON service identities created at startup |
+
+---
+
+## Observability and scaling
+
+- **Logs:** `slog`, JSON in staging/prod, human-friendly in dev; every record
+  carries `service`, `version`, `trace_id` and `span_id`.
+- **Traces:** OpenTelemetry over OTLP. gRPC, bus publish/consume and database
+  calls are instrumented. Trace context travels in event envelopes.
+- **Metrics:** Prometheus at `/metrics`:
+  `dot_grpc_server_requests_total`, `dot_grpc_server_duration_seconds`,
+  `dot_bus_published_total`, `dot_bus_consumed_total`.
+- **Health:** `/livez` never touches dependencies; `/readyz` checks the
+  database and bus, and is withdrawn first during shutdown.
+- **Scaling:** every service is stateless (config from env, state in Postgres or
+  NATS). gRPC clients load-balance round-robin over DNS; Kubernetes runs 2+
+  replicas behind an HPA and a PDB. Migrations run as a release step, not in the
+  request path. Postgres is the horizontal-scaling engine; SQLite is documented
+  as dev/edge only.
+
+---
+
+## Testing
+
+```sh
+go test ./...                 # SQLite + gRPC end-to-end
+DOT_TEST_POSTGRES_URL=postgres://dot:dot@localhost:5432/dot?sslmode=disable \
+  go test ./...               # identical suite on Postgres
+go test -race ./...
+```
+
+Coverage highlights:
+
+- password hashing and PHC parsing,
+- local and remote JWKS verification,
+- domain-error ↔ gRPC round trips,
+- URL parsing and SQLite pragma injection,
+- the full identity lifecycle: registration, login, refresh-rotation reuse
+  detection, logout revocation, password change, API keys, service challenges,
+  key rotation, JWKS publication,
+- the same lifecycle over a real gRPC connection with interceptors.
+
+---
+
+## Deployment
+
+- `services/auth/Dockerfile` — multi-stage, CGO-free, distroless, non-root.
+- `deploy/compose/` — development stack (Postgres, NATS JetStream, auth,
+  OTLP collector).
+- `deploy/k8s/base/` — Kustomize base: Deployments, Services, HPA, PDB,
+  read-only root filesystems, startup/liveness/readiness probes, Postgres and
+  NATS development instances.
+
+Build images per service (`docker build -f services/auth/Dockerfile .`) so each
+service scales and ships independently.
+
+---
+
+## Project layout
+
+```
+api/proto/              versioned contracts (the reusable API)
+gen/                    generated Go bindings (committed)
+pkg/
+  auth/                 JWKS verification, interceptors, argon2id, denylist
+  bootstrap/            service lifecycle: telemetry, servers, shutdown
+  bus/                  NATS JetStream wrapper (traces, dedup, retries)
+  config/               env loading and validation
+  database/             Postgres/SQLite opener with engine tuning
+  errors/               one domain error model ↔ gRPC statuses
+  grpcx/                standard server/client with interceptor chain
+  health/               liveness/readiness registry
+  migrate/              ent auto-migration + versioned SQL runner
+  ratelimit/            token buckets for expensive endpoints
+  telemetry/            slog + OpenTelemetry + Prometheus
+  testing/              fixtures, in-memory SQLite, Postgres parity helper
+services/auth/          master identity provider
+tools/newservice/       service scaffold generator
+deploy/                 compose + k8s
+```
+
+---
+
+## Security notes and limits
+
+- Only `dot-auth` handles credentials; other services never see passwords.
+- Signing private keys are sealed (AES-256-GCM) with the deployment master key
+  and stored centrally, so replicas share one keyset. Rotate the master key with
+  a planned migration.
+- Access-token revocation has a bounded delay equal to the longest path between
+  a revocation event and a consumer (normally milliseconds). With the bus
+  disabled, the delay is the access-token TTL (15 minutes).
+- Login is rate-limited per IP/identifier; argon2id is intentionally expensive,
+  and login failures spend comparable CPU for unknown accounts to avoid user
+  enumeration.
+- Refresh-token reuse revokes the whole family. API keys are hashed at rest and
+  shown once.
+- Development defaults (ephemeral master key, published Postgres/NATS) are not
+  production settings. Use managed Postgres, TLS, External Secrets and a real
+  tracing backend.
+- Service-to-service tokens rely on each service's private key staying private;
+  add mTLS at the mesh layer for defense in depth.
