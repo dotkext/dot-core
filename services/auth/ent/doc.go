@@ -1,0 +1,3 @@
+// Package ent contains the generated ent bindings for the master auth service.
+// Regenerate with: go generate ./services/auth/...
+package ent
