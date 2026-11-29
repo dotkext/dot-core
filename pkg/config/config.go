@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package config loads and validates 12-factor configuration shared by every
 // dot service. Service-specific configs embed Base and are parsed with Load.
 package config
@@ -24,10 +27,8 @@ type Base struct {
 	GRPCAddr string `env:"DOT_GRPC_ADDR" envDefault:":50051"`
 	// HTTPAddr serves health, metrics and public HTTP endpoints (like JWKS).
 	HTTPAddr string `env:"DOT_HTTP_ADDR" envDefault:":8080"`
-	// DBURL selects the database engine from its scheme:
-	//   postgres://user:pass@host:5432/db    -> Postgres (production)
-	//   sqlite://./data/dot.db               -> SQLite  (dev, test, edge)
-	DBURL string `env:"DOT_DB_URL" envDefault:"sqlite://./data/dot.db"`
+	// DBURL is the Postgres connection string.
+	DBURL string `env:"DOT_DB_URL" envDefault:"postgres://dot:dot@localhost:5432/dot?sslmode=disable"`
 	// NATSURL enables the event bus when non-empty.
 	NATSURL string `env:"DOT_NATS_URL"`
 	// OTLPEndpoint enables OTLP trace export when non-empty.

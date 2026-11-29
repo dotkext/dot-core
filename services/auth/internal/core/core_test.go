@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 package core_test
 
 import (
@@ -31,7 +34,7 @@ func newFixture(t *testing.T, db *database.DB) (*core.Service, *keyring.Keyring,
 	client := ent.NewClient(ent.Driver(db.EntDriver()))
 	t.Cleanup(func() { _ = client.Close() })
 	if err := migrate.Auto(ctx, db, client.Schema); err != nil {
-		t.Fatalf("auto migrate (%s): %v", db.Engine(), err)
+		t.Fatalf("auto migrate: %v", err)
 	}
 
 	masterKey := bytes.Repeat([]byte{7}, 32)
@@ -61,18 +64,10 @@ func newFixture(t *testing.T, db *database.DB) (*core.Service, *keyring.Keyring,
 	return core.New(cfg, client, keys, nil, authpkg.NewDenylist()), keys, client
 }
 
-// TestAuthLifecycle runs the full identity scenario against whichever engine is
-// supplied. The same assertions on SQLite and Postgres are the compatibility
-// contract of the platform.
+// TestAuthLifecycle runs the full identity scenario against Postgres. It skips
+// unless DOT_TEST_POSTGRES_URL points at a disposable database.
 func TestAuthLifecycle(t *testing.T) {
-	t.Run("sqlite", func(t *testing.T) {
-		t.Parallel()
-		scenario(t, testingpkg.DB(t))
-	})
-	t.Run("postgres", func(t *testing.T) {
-		t.Parallel()
-		scenario(t, testingpkg.OpenDB(t, testingpkg.PostgresURL(t)))
-	})
+	scenario(t, testingpkg.OpenDB(t, testingpkg.PostgresURL(t)))
 }
 
 func scenario(t *testing.T, db *database.DB) {

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package bootstrap owns the lifecycle shared by every dot service: telemetry,
 // database, event bus, gRPC/HTTP servers, health probes and graceful shutdown.
 //
@@ -278,5 +281,5 @@ func engine(db *database.DB) string {
 	if db == nil {
 		return "none"
 	}
-	return db.Engine()
+	return "postgres"
 }

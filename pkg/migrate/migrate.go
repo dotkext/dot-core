@@ -1,8 +1,10 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 // Package migrate owns schema evolution. Development and tests use ent's
-// schema-first auto-migration (identical semantics on Postgres and SQLite).
-// Production deployments may switch to versioned SQL migrations, applied by
-// Apply, once reviewed artifacts are generated with Atlas from the same ent
-// schema (see Taskfile "migrate:diff").
+// schema-first auto-migration. Production deployments may switch to versioned
+// SQL migrations, applied by Apply, once reviewed artifacts are generated with
+// Atlas from the same ent schema.
 package migrate
 
 import (
@@ -28,24 +30,23 @@ type SchemaCreator interface {
 // Auto migrates the schema to match the ent definitions. Safe for concurrent
 // tests; intended for dev/test and simple deployments.
 //
-// On Postgres, migration is serialized across replicas with a session-level
+// Migration is serialized across replicas with a session-level Postgres
 // advisory lock, so rolling out a new version never runs two competing schema
-// migrations at once. SQLite is single-node by definition and needs no lock.
+// migrations at once.
 func Auto(ctx context.Context, db *database.DB, s SchemaCreator, opts ...schema.MigrateOption) error {
-	if db.Dialect == database.Postgres {
-		conn, err := db.Conn(ctx)
-		if err != nil {
-			return fmt.Errorf("migrate: acquire lock connection: %w", err)
-		}
-		if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock($1)", advisoryLockKey); err != nil {
-			_ = conn.Close()
-			return fmt.Errorf("migrate: acquire advisory lock: %w", err)
-		}
-		defer func() {
-			_, _ = conn.ExecContext(context.Background(), "SELECT pg_advisory_unlock($1)", advisoryLockKey)
-			_ = conn.Close()
-		}()
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("migrate: acquire lock connection: %w", err)
 	}
+	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock($1)", advisoryLockKey); err != nil {
+		_ = conn.Close()
+		return fmt.Errorf("migrate: acquire advisory lock: %w", err)
+	}
+	defer func() {
+		_, _ = conn.ExecContext(context.Background(), "SELECT pg_advisory_unlock($1)", advisoryLockKey)
+		_ = conn.Close()
+	}()
+
 	if err := s.Create(ctx, opts...); err != nil {
 		return fmt.Errorf("migrate: auto migration: %w", err)
 	}
@@ -55,14 +56,14 @@ func Auto(ctx context.Context, db *database.DB, s SchemaCreator, opts ...schema.
 // advisoryLockKey is an arbitrary but stable 64-bit key shared by dot services.
 const advisoryLockKey int64 = 0x646f74436f726500
 
-// Apply runs versioned .sql files in lexical order from dir. If dir contains an
-// engine subdirectory (postgres/ or sqlite/), that directory is used. Applied
-// versions are tracked in schema_migrations.
+// Apply runs versioned .sql files in lexical order from dir. If dir contains a
+// postgres/ subdirectory, that directory is used. Applied versions are tracked
+// in schema_migrations.
 //
 // Each file is executed inside a transaction. Prefer one statement per file or
 // rely on the driver's multi-statement support.
 func Apply(ctx context.Context, db *database.DB, dir string) error {
-	engineDir := filepath.Join(dir, db.Engine())
+	engineDir := filepath.Join(dir, "postgres")
 	if info, err := os.Stat(engineDir); err == nil && info.IsDir() {
 		dir = engineDir
 	}
@@ -111,11 +112,6 @@ func isApplied(ctx context.Context, db *sql.DB, version string) (bool, error) {
 	err := db.QueryRowContext(ctx,
 		`SELECT COUNT(1) FROM schema_migrations WHERE version = $1`, version).Scan(&count)
 	if err != nil {
-		// SQLite also accepts $1; if not, fall back to positional compatibility.
-		err = db.QueryRowContext(ctx,
-			`SELECT COUNT(1) FROM schema_migrations WHERE version = ?`, version).Scan(&count)
-	}
-	if err != nil {
 		return false, fmt.Errorf("migrate: check %q: %w", version, err)
 	}
 	return count > 0, nil
@@ -134,11 +130,7 @@ func applyFile(ctx context.Context, db *sql.DB, name, body string) error {
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO schema_migrations (version, applied_at) VALUES ($1, $2)`,
 		name, time.Now().UTC()); err != nil {
-		if _, err2 := tx.ExecContext(ctx,
-			`INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)`,
-			name, time.Now().UTC()); err2 != nil {
-			return fmt.Errorf("migrate: record %q: %w", name, err)
-		}
+		return fmt.Errorf("migrate: record %q: %w", name, err)
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("migrate: commit %q: %w", name, err)

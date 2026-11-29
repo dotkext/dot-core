@@ -46,15 +46,14 @@ jobs:
       - name: Vet
         run: go vet ./...
 
-      - name: Test (SQLite)
-        run: go test ./...
-
-      - name: Test (Postgres parity)
+      - name: Test
         env:
           DOT_TEST_POSTGRES_URL: postgres://dot:dot@localhost:5432/dot?sslmode=disable
         run: go test ./...
 
       - name: Race detector
+        env:
+          DOT_TEST_POSTGRES_URL: postgres://dot:dot@localhost:5432/dot?sslmode=disable
         run: go test -race ./...
 
   lint:

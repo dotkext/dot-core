@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 package schema
 
 import (
@@ -19,7 +22,7 @@ func (APIKey) Fields() []ent.Field {
 		field.String("name").MaxLen(128).NotEmpty(),
 		field.String("prefix").MaxLen(32).NotEmpty(),
 		field.String("key_hash").MaxLen(64).NotEmpty(),
-		// JSON-encoded []string; JSON text works on both engines.
+		// JSON-encoded []string; stored as JSON text.
 		field.String("scopes").Default("[]"),
 		field.Time("created_at").Default(time.Now).Immutable(),
 		field.Time("expires_at").Optional().Nillable(),

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 package schema
 
 import (
@@ -12,8 +15,7 @@ import (
 // User is a human identity.
 //
 // Emails and usernames are stored lowercased; authentication normalizes input
-// the same way. Both columns are uniquely indexed, which works identically on
-// Postgres and SQLite.
+// the same way. Both columns are uniquely indexed.
 type User struct{ ent.Schema }
 
 func (User) Fields() []ent.Field {

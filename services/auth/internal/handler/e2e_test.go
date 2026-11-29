@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 dotkext
+
 package handler_test
 
 import (
@@ -31,7 +34,7 @@ import (
 // translation, token verification and handler wiring over a real gRPC client.
 func TestGRPCFlow(t *testing.T) {
 	ctx := context.Background()
-	db := testingpkg.DB(t)
+	db := testingpkg.OpenDB(t, testingpkg.PostgresURL(t))
 	client := ent.NewClient(ent.Driver(db.EntDriver()))
 	t.Cleanup(func() { _ = client.Close() })
 	if err := migrate.Auto(ctx, db, client.Schema); err != nil {
