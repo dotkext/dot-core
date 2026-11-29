@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package dot.bus.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/dotcore/dot-core/gen/dot/bus/v1;busv1";
+
+// EventEnvelope wraps every message published on NATS JetStream.
+// pkg/bus owns transport concerns (tracing, dedup, retries); the payload stays
+// an implementation detail of the producing domain.
+message EventEnvelope {
+  // Unique event id. Consumers use this as the idempotency key.
+  string id = 1;
+  // Dotted event type, e.g. "auth.user.registered", "auth.token.revoked".
+  string type = 2;
+  // Producer identity, typically the service name.
+  string producer = 3;
+  google.protobuf.Timestamp occurred_at = 4;
+  // W3C trace context and other transport headers.
+  map<string, string> headers = 5;
+  // Serialized payload matching the event type's documented message.
+  bytes payload = 6;
+}
+
+// RevocationEvent invalidates a single access token before its natural expiry.
+// Published by the master auth service whenever a token must die early.
+message RevocationEvent {
+  // The jti claim of the revoked access token.
+  string jti = 1;
+  // When the token would have expired anyway; consumers may drop the entry then.
+  google.protobuf.Timestamp expires_at = 2;
+  // Why it was revoked: logout, password_change, admin, reuse_detected, ...
+  string reason = 3;
+}
+
+// UserEvent reports identity lifecycle changes to interested services.
+message UserEvent {
+  string user_id = 1;
+  // One of: created, updated, disabled, password_changed.
+  string action = 2;
+}

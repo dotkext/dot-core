@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package dot.common.v1;
+
+option go_package = "github.com/dotcore/dot-core/gen/dot/common/v1;commonv1";
+
+// ErrorDetail is the machine-readable error payload attached to failed calls.
+// Services never define their own error shapes: they map domain errors through
+// pkg/errors, which populates this message consistently everywhere.
+message ErrorDetail {
+  // Stable, snake_case domain code (e.g. "not_found", "conflict").
+  string code = 1;
+  // Human-readable message safe to surface to callers.
+  string message = 2;
+  // Optional structured metadata (field violations, retry hints, ...).
+  map<string, string> metadata = 3;
+  // True when the caller may retry the same request unchanged.
+  bool retryable = 4;
+}
+
+// PageRequest is the shared offset-free pagination input.
+message PageRequest {
+  // Maximum items to return. Services clamp this to their own ceiling.
+  int32 page_size = 1;
+  // Opaque cursor returned by a previous PageResponse.
+  string page_token = 2;
+}
+
+// PageResponse is the shared pagination output.
+message PageResponse {
+  // Empty when there are no further pages.
+  string next_page_token = 1;
+  int32 total_size = 2;
+}
