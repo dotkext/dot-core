@@ -207,11 +207,12 @@ func (s *remoteSource) Keys(ctx context.Context) (jwk.Set, error) {
 }
 
 func (s *remoteSource) Refresh(ctx context.Context) (jwk.Set, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.url, nil)
+	// The JWKS URL is operator-provided configuration, not user input.
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.url, nil) //nolint:gosec // configured endpoint
 	if err != nil {
 		return nil, fmt.Errorf("auth: jwks request: %w", err)
 	}
-	resp, err := s.client.Do(req)
+	resp, err := s.client.Do(req) //nolint:gosec // configured endpoint
 	if err != nil {
 		return nil, fmt.Errorf("auth: fetch jwks: %w", err)
 	}

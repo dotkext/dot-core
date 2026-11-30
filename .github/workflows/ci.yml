@@ -90,6 +90,9 @@ jobs:
       - name: Lint contracts
         run: buf lint
 
+      - name: Fetch main for the breaking check
+        run: git fetch --no-tags origin main:refs/heads/main
+
       - name: Reject breaking changes
         run: buf breaking --against ".git#branch=main"
 

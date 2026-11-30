@@ -1,32 +1,41 @@
-run:
-  timeout: 5m
-
+version: "2"
 linters:
   enable:
-    - errcheck
-    - govet
-    - ineffassign
-    - staticcheck
-    - unused
+    - gosec
     - misspell
     - revive
-    - gosec
   disable:
     - depguard
-
-issues:
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - gosec
-        - errcheck
-    - path: gen/
-      linters:
-        - revive
-        - gosec
-    - path: services/auth/ent/
-      linters:
-        - revive
-        - gosec
-        - errcheck
-        - staticcheck
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - linters:
+          - errcheck
+          - gosec
+        path: _test\.go
+      - linters:
+          - gosec
+          - revive
+        path: gen/
+      - linters:
+          - errcheck
+          - gosec
+          - revive
+          - staticcheck
+        path: services/auth/ent/
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+formatters:
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
