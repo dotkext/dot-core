@@ -27,8 +27,9 @@ type Base struct {
 	GRPCAddr string `env:"DOT_GRPC_ADDR" envDefault:":50051"`
 	// HTTPAddr serves health, metrics and public HTTP endpoints (like JWKS).
 	HTTPAddr string `env:"DOT_HTTP_ADDR" envDefault:":8080"`
-	// DBURL is the Postgres connection string.
-	DBURL string `env:"DOT_DB_URL" envDefault:"postgres://dot:dot@localhost:5432/dot?sslmode=disable"`
+	// DBURL is the Postgres connection string. The bundled Compose stack
+	// publishes 5433 to avoid clashing with a local Postgres on 5432.
+	DBURL string `env:"DOT_DB_URL" envDefault:"postgres://dot:dot@localhost:5433/dot?sslmode=disable"`
 	// NATSURL enables the event bus when non-empty.
 	NATSURL string `env:"DOT_NATS_URL"`
 	// OTLPEndpoint enables OTLP trace export when non-empty.
@@ -39,6 +40,14 @@ type Base struct {
 	AuthJWKSURL string `env:"DOT_AUTH_JWKS_URL"`
 	// AuthAudience is the audience every dot access token is minted for.
 	AuthAudience string `env:"DOT_AUTH_AUDIENCE" envDefault:"dot"`
+	// AuthServiceAddr is the gRPC target of the master auth service. Services
+	// use it (with DOT_SERVICE_PRIVATE_KEY) to retrieve runtime configuration
+	// such as their database DSN.
+	AuthServiceAddr string `env:"DOT_AUTH_SERVICE_ADDR"`
+	// ServicePrivateKey is the base64 or hex Ed25519 private key this service
+	// uses to obtain service tokens. It is a secret, but never a database
+	// connection string.
+	ServicePrivateKey string `env:"DOT_SERVICE_PRIVATE_KEY"`
 	// SMTPHost enables outbound transactional email. When empty, services fall
 	// back to a log mailer that prints messages to stdout (dev-friendly).
 	SMTPHost string `env:"DOT_SMTP_HOST"`

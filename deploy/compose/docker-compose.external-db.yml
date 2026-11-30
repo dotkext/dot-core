@@ -1,0 +1,17 @@
+# External-database variant: bring your own Postgres.
+#
+#   DOT_DB_URL=postgres://user:pass@host:5432/db?sslmode=disable \
+#     docker compose -f deploy/compose/docker-compose.external-db.yml up --build
+#
+# On Docker Desktop, use host.docker.internal as the host to reach a database
+# running on the machine. On Linux, use the bridge gateway or host networking.
+
+name: dot-core
+
+include:
+  - compose.base.yml
+
+services:
+  auth:
+    environment:
+      DOT_DB_URL: ${DOT_DB_URL:?DOT_DB_URL must point to an external Postgres}

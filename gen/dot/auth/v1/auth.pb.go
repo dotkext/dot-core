@@ -2337,6 +2337,87 @@ func (x *RevokeAllSessionsResponse) GetRevoked() int32 {
 	return 0
 }
 
+type GetDatabaseConnectionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDatabaseConnectionRequest) Reset() {
+	*x = GetDatabaseConnectionRequest{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDatabaseConnectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDatabaseConnectionRequest) ProtoMessage() {}
+
+func (x *GetDatabaseConnectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDatabaseConnectionRequest.ProtoReflect.Descriptor instead.
+func (*GetDatabaseConnectionRequest) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{44}
+}
+
+type GetDatabaseConnectionResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Postgres connection string for the calling service.
+	Url           string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDatabaseConnectionResponse) Reset() {
+	*x = GetDatabaseConnectionResponse{}
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDatabaseConnectionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDatabaseConnectionResponse) ProtoMessage() {}
+
+func (x *GetDatabaseConnectionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dot_auth_v1_auth_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDatabaseConnectionResponse.ProtoReflect.Descriptor instead.
+func (*GetDatabaseConnectionResponse) Descriptor() ([]byte, []int) {
+	return file_dot_auth_v1_auth_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *GetDatabaseConnectionResponse) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
 var File_dot_auth_v1_auth_proto protoreflect.FileDescriptor
 
 const file_dot_auth_v1_auth_proto_rawDesc = "" +
@@ -2490,7 +2571,10 @@ const file_dot_auth_v1_auth_proto_rawDesc = "" +
 	"\x18RevokeAllSessionsRequest\x12%\n" +
 	"\x0eexcept_current\x18\x01 \x01(\bR\rexceptCurrent\"5\n" +
 	"\x19RevokeAllSessionsResponse\x12\x18\n" +
-	"\arevoked\x18\x01 \x01(\x05R\arevoked2\xcc\r\n" +
+	"\arevoked\x18\x01 \x01(\x05R\arevoked\"\x1e\n" +
+	"\x1cGetDatabaseConnectionRequest\"1\n" +
+	"\x1dGetDatabaseConnectionResponse\x12\x10\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url2\xbc\x0e\n" +
 	"\vAuthService\x12G\n" +
 	"\bRegister\x12\x1c.dot.auth.v1.RegisterRequest\x1a\x1d.dot.auth.v1.RegisterResponse\x12>\n" +
 	"\x05Login\x12\x19.dot.auth.v1.LoginRequest\x1a\x1a.dot.auth.v1.LoginResponse\x12D\n" +
@@ -2512,7 +2596,8 @@ const file_dot_auth_v1_auth_proto_rawDesc = "" +
 	"\rDeleteAccount\x12!.dot.auth.v1.DeleteAccountRequest\x1a\".dot.auth.v1.DeleteAccountResponse\x12S\n" +
 	"\fListSessions\x12 .dot.auth.v1.ListSessionsRequest\x1a!.dot.auth.v1.ListSessionsResponse\x12V\n" +
 	"\rRevokeSession\x12!.dot.auth.v1.RevokeSessionRequest\x1a\".dot.auth.v1.RevokeSessionResponse\x12b\n" +
-	"\x11RevokeAllSessions\x12%.dot.auth.v1.RevokeAllSessionsRequest\x1a&.dot.auth.v1.RevokeAllSessionsResponseB4Z2github.com/dotcore/dot-core/gen/dot/auth/v1;authv1b\x06proto3"
+	"\x11RevokeAllSessions\x12%.dot.auth.v1.RevokeAllSessionsRequest\x1a&.dot.auth.v1.RevokeAllSessionsResponse\x12n\n" +
+	"\x15GetDatabaseConnection\x12).dot.auth.v1.GetDatabaseConnectionRequest\x1a*.dot.auth.v1.GetDatabaseConnectionResponseB4Z2github.com/dotcore/dot-core/gen/dot/auth/v1;authv1b\x06proto3"
 
 var (
 	file_dot_auth_v1_auth_proto_rawDescOnce sync.Once
@@ -2526,7 +2611,7 @@ func file_dot_auth_v1_auth_proto_rawDescGZIP() []byte {
 	return file_dot_auth_v1_auth_proto_rawDescData
 }
 
-var file_dot_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
+var file_dot_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
 var file_dot_auth_v1_auth_proto_goTypes = []any{
 	(*User)(nil),                            // 0: dot.auth.v1.User
 	(*TokenPair)(nil),                       // 1: dot.auth.v1.TokenPair
@@ -2572,28 +2657,30 @@ var file_dot_auth_v1_auth_proto_goTypes = []any{
 	(*RevokeSessionResponse)(nil),           // 41: dot.auth.v1.RevokeSessionResponse
 	(*RevokeAllSessionsRequest)(nil),        // 42: dot.auth.v1.RevokeAllSessionsRequest
 	(*RevokeAllSessionsResponse)(nil),       // 43: dot.auth.v1.RevokeAllSessionsResponse
-	(*timestamppb.Timestamp)(nil),           // 44: google.protobuf.Timestamp
+	(*GetDatabaseConnectionRequest)(nil),    // 44: dot.auth.v1.GetDatabaseConnectionRequest
+	(*GetDatabaseConnectionResponse)(nil),   // 45: dot.auth.v1.GetDatabaseConnectionResponse
+	(*timestamppb.Timestamp)(nil),           // 46: google.protobuf.Timestamp
 }
 var file_dot_auth_v1_auth_proto_depIdxs = []int32{
-	44, // 0: dot.auth.v1.User.created_at:type_name -> google.protobuf.Timestamp
-	44, // 1: dot.auth.v1.User.email_verified_at:type_name -> google.protobuf.Timestamp
-	44, // 2: dot.auth.v1.TokenPair.refresh_expires_at:type_name -> google.protobuf.Timestamp
+	46, // 0: dot.auth.v1.User.created_at:type_name -> google.protobuf.Timestamp
+	46, // 1: dot.auth.v1.User.email_verified_at:type_name -> google.protobuf.Timestamp
+	46, // 2: dot.auth.v1.TokenPair.refresh_expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: dot.auth.v1.RegisterResponse.user:type_name -> dot.auth.v1.User
 	1,  // 4: dot.auth.v1.LoginResponse.tokens:type_name -> dot.auth.v1.TokenPair
 	0,  // 5: dot.auth.v1.LoginResponse.user:type_name -> dot.auth.v1.User
 	1,  // 6: dot.auth.v1.RefreshResponse.tokens:type_name -> dot.auth.v1.TokenPair
 	0,  // 7: dot.auth.v1.GetUserResponse.user:type_name -> dot.auth.v1.User
-	44, // 8: dot.auth.v1.IntrospectResponse.expires_at:type_name -> google.protobuf.Timestamp
+	46, // 8: dot.auth.v1.IntrospectResponse.expires_at:type_name -> google.protobuf.Timestamp
 	0,  // 9: dot.auth.v1.IntrospectResponse.user:type_name -> dot.auth.v1.User
-	44, // 10: dot.auth.v1.IssueServiceTokenRequest.issued_at:type_name -> google.protobuf.Timestamp
-	44, // 11: dot.auth.v1.IssueServiceTokenResponse.expires_at:type_name -> google.protobuf.Timestamp
-	44, // 12: dot.auth.v1.ApiKey.created_at:type_name -> google.protobuf.Timestamp
-	44, // 13: dot.auth.v1.ApiKey.expires_at:type_name -> google.protobuf.Timestamp
+	46, // 10: dot.auth.v1.IssueServiceTokenRequest.issued_at:type_name -> google.protobuf.Timestamp
+	46, // 11: dot.auth.v1.IssueServiceTokenResponse.expires_at:type_name -> google.protobuf.Timestamp
+	46, // 12: dot.auth.v1.ApiKey.created_at:type_name -> google.protobuf.Timestamp
+	46, // 13: dot.auth.v1.ApiKey.expires_at:type_name -> google.protobuf.Timestamp
 	18, // 14: dot.auth.v1.CreateApiKeyResponse.api_key:type_name -> dot.auth.v1.ApiKey
 	0,  // 15: dot.auth.v1.VerifyEmailResponse.user:type_name -> dot.auth.v1.User
 	0,  // 16: dot.auth.v1.ConfirmEmailChangeResponse.user:type_name -> dot.auth.v1.User
-	44, // 17: dot.auth.v1.SessionInfo.created_at:type_name -> google.protobuf.Timestamp
-	44, // 18: dot.auth.v1.SessionInfo.expires_at:type_name -> google.protobuf.Timestamp
+	46, // 17: dot.auth.v1.SessionInfo.created_at:type_name -> google.protobuf.Timestamp
+	46, // 18: dot.auth.v1.SessionInfo.expires_at:type_name -> google.protobuf.Timestamp
 	37, // 19: dot.auth.v1.ListSessionsResponse.sessions:type_name -> dot.auth.v1.SessionInfo
 	2,  // 20: dot.auth.v1.AuthService.Register:input_type -> dot.auth.v1.RegisterRequest
 	4,  // 21: dot.auth.v1.AuthService.Login:input_type -> dot.auth.v1.LoginRequest
@@ -2615,28 +2702,30 @@ var file_dot_auth_v1_auth_proto_depIdxs = []int32{
 	38, // 37: dot.auth.v1.AuthService.ListSessions:input_type -> dot.auth.v1.ListSessionsRequest
 	40, // 38: dot.auth.v1.AuthService.RevokeSession:input_type -> dot.auth.v1.RevokeSessionRequest
 	42, // 39: dot.auth.v1.AuthService.RevokeAllSessions:input_type -> dot.auth.v1.RevokeAllSessionsRequest
-	3,  // 40: dot.auth.v1.AuthService.Register:output_type -> dot.auth.v1.RegisterResponse
-	5,  // 41: dot.auth.v1.AuthService.Login:output_type -> dot.auth.v1.LoginResponse
-	7,  // 42: dot.auth.v1.AuthService.Refresh:output_type -> dot.auth.v1.RefreshResponse
-	9,  // 43: dot.auth.v1.AuthService.Logout:output_type -> dot.auth.v1.LogoutResponse
-	11, // 44: dot.auth.v1.AuthService.ChangePassword:output_type -> dot.auth.v1.ChangePasswordResponse
-	13, // 45: dot.auth.v1.AuthService.GetUser:output_type -> dot.auth.v1.GetUserResponse
-	15, // 46: dot.auth.v1.AuthService.Introspect:output_type -> dot.auth.v1.IntrospectResponse
-	17, // 47: dot.auth.v1.AuthService.IssueServiceToken:output_type -> dot.auth.v1.IssueServiceTokenResponse
-	20, // 48: dot.auth.v1.AuthService.CreateApiKey:output_type -> dot.auth.v1.CreateApiKeyResponse
-	22, // 49: dot.auth.v1.AuthService.RevokeApiKey:output_type -> dot.auth.v1.RevokeApiKeyResponse
-	24, // 50: dot.auth.v1.AuthService.VerifyEmail:output_type -> dot.auth.v1.VerifyEmailResponse
-	26, // 51: dot.auth.v1.AuthService.ResendVerificationEmail:output_type -> dot.auth.v1.ResendVerificationEmailResponse
-	28, // 52: dot.auth.v1.AuthService.RequestPasswordReset:output_type -> dot.auth.v1.RequestPasswordResetResponse
-	30, // 53: dot.auth.v1.AuthService.ResetPassword:output_type -> dot.auth.v1.ResetPasswordResponse
-	32, // 54: dot.auth.v1.AuthService.ChangeEmail:output_type -> dot.auth.v1.ChangeEmailResponse
-	34, // 55: dot.auth.v1.AuthService.ConfirmEmailChange:output_type -> dot.auth.v1.ConfirmEmailChangeResponse
-	36, // 56: dot.auth.v1.AuthService.DeleteAccount:output_type -> dot.auth.v1.DeleteAccountResponse
-	39, // 57: dot.auth.v1.AuthService.ListSessions:output_type -> dot.auth.v1.ListSessionsResponse
-	41, // 58: dot.auth.v1.AuthService.RevokeSession:output_type -> dot.auth.v1.RevokeSessionResponse
-	43, // 59: dot.auth.v1.AuthService.RevokeAllSessions:output_type -> dot.auth.v1.RevokeAllSessionsResponse
-	40, // [40:60] is the sub-list for method output_type
-	20, // [20:40] is the sub-list for method input_type
+	44, // 40: dot.auth.v1.AuthService.GetDatabaseConnection:input_type -> dot.auth.v1.GetDatabaseConnectionRequest
+	3,  // 41: dot.auth.v1.AuthService.Register:output_type -> dot.auth.v1.RegisterResponse
+	5,  // 42: dot.auth.v1.AuthService.Login:output_type -> dot.auth.v1.LoginResponse
+	7,  // 43: dot.auth.v1.AuthService.Refresh:output_type -> dot.auth.v1.RefreshResponse
+	9,  // 44: dot.auth.v1.AuthService.Logout:output_type -> dot.auth.v1.LogoutResponse
+	11, // 45: dot.auth.v1.AuthService.ChangePassword:output_type -> dot.auth.v1.ChangePasswordResponse
+	13, // 46: dot.auth.v1.AuthService.GetUser:output_type -> dot.auth.v1.GetUserResponse
+	15, // 47: dot.auth.v1.AuthService.Introspect:output_type -> dot.auth.v1.IntrospectResponse
+	17, // 48: dot.auth.v1.AuthService.IssueServiceToken:output_type -> dot.auth.v1.IssueServiceTokenResponse
+	20, // 49: dot.auth.v1.AuthService.CreateApiKey:output_type -> dot.auth.v1.CreateApiKeyResponse
+	22, // 50: dot.auth.v1.AuthService.RevokeApiKey:output_type -> dot.auth.v1.RevokeApiKeyResponse
+	24, // 51: dot.auth.v1.AuthService.VerifyEmail:output_type -> dot.auth.v1.VerifyEmailResponse
+	26, // 52: dot.auth.v1.AuthService.ResendVerificationEmail:output_type -> dot.auth.v1.ResendVerificationEmailResponse
+	28, // 53: dot.auth.v1.AuthService.RequestPasswordReset:output_type -> dot.auth.v1.RequestPasswordResetResponse
+	30, // 54: dot.auth.v1.AuthService.ResetPassword:output_type -> dot.auth.v1.ResetPasswordResponse
+	32, // 55: dot.auth.v1.AuthService.ChangeEmail:output_type -> dot.auth.v1.ChangeEmailResponse
+	34, // 56: dot.auth.v1.AuthService.ConfirmEmailChange:output_type -> dot.auth.v1.ConfirmEmailChangeResponse
+	36, // 57: dot.auth.v1.AuthService.DeleteAccount:output_type -> dot.auth.v1.DeleteAccountResponse
+	39, // 58: dot.auth.v1.AuthService.ListSessions:output_type -> dot.auth.v1.ListSessionsResponse
+	41, // 59: dot.auth.v1.AuthService.RevokeSession:output_type -> dot.auth.v1.RevokeSessionResponse
+	43, // 60: dot.auth.v1.AuthService.RevokeAllSessions:output_type -> dot.auth.v1.RevokeAllSessionsResponse
+	45, // 61: dot.auth.v1.AuthService.GetDatabaseConnection:output_type -> dot.auth.v1.GetDatabaseConnectionResponse
+	41, // [41:62] is the sub-list for method output_type
+	20, // [20:41] is the sub-list for method input_type
 	20, // [20:20] is the sub-list for extension type_name
 	20, // [20:20] is the sub-list for extension extendee
 	0,  // [0:20] is the sub-list for field type_name
@@ -2653,7 +2742,7 @@ func file_dot_auth_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dot_auth_v1_auth_proto_rawDesc), len(file_dot_auth_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   44,
+			NumMessages:   46,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

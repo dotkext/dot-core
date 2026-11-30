@@ -199,6 +199,16 @@ func (k *Keyring) PublicSet(ctx context.Context) (jwk.Set, error) {
 	return set, nil
 }
 
+// Seal encrypts a secret with the deployment master key.
+func (k *Keyring) Seal(plaintext []byte) (string, error) {
+	return seal(k.masterKey, plaintext)
+}
+
+// Open decrypts a secret produced by Seal.
+func (k *Keyring) Open(encoded string) ([]byte, error) {
+	return open(k.masterKey, encoded)
+}
+
 func newKeyMaterial() (string, ed25519.PrivateKey, error) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {

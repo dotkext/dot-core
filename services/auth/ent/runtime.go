@@ -252,12 +252,16 @@ func init() {
 	serviceidentityDescScopes := serviceidentityFields[3].Descriptor()
 	// serviceidentity.DefaultScopes holds the default value on creation for the scopes field.
 	serviceidentity.DefaultScopes = serviceidentityDescScopes.Default.(string)
+	// serviceidentityDescDatabaseURLEnc is the schema descriptor for database_url_enc field.
+	serviceidentityDescDatabaseURLEnc := serviceidentityFields[4].Descriptor()
+	// serviceidentity.DefaultDatabaseURLEnc holds the default value on creation for the database_url_enc field.
+	serviceidentity.DefaultDatabaseURLEnc = serviceidentityDescDatabaseURLEnc.Default.(string)
 	// serviceidentityDescDisabled is the schema descriptor for disabled field.
-	serviceidentityDescDisabled := serviceidentityFields[4].Descriptor()
+	serviceidentityDescDisabled := serviceidentityFields[5].Descriptor()
 	// serviceidentity.DefaultDisabled holds the default value on creation for the disabled field.
 	serviceidentity.DefaultDisabled = serviceidentityDescDisabled.Default.(bool)
 	// serviceidentityDescCreatedAt is the schema descriptor for created_at field.
-	serviceidentityDescCreatedAt := serviceidentityFields[5].Descriptor()
+	serviceidentityDescCreatedAt := serviceidentityFields[6].Descriptor()
 	// serviceidentity.DefaultCreatedAt holds the default value on creation for the created_at field.
 	serviceidentity.DefaultCreatedAt = serviceidentityDescCreatedAt.Default.(func() time.Time)
 	// serviceidentityDescID is the schema descriptor for id field.

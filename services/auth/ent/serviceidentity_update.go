@@ -69,6 +69,20 @@ func (_u *ServiceIdentityUpdate) SetNillableScopes(v *string) *ServiceIdentityUp
 	return _u
 }
 
+// SetDatabaseURLEnc sets the "database_url_enc" field.
+func (_u *ServiceIdentityUpdate) SetDatabaseURLEnc(v string) *ServiceIdentityUpdate {
+	_u.mutation.SetDatabaseURLEnc(v)
+	return _u
+}
+
+// SetNillableDatabaseURLEnc sets the "database_url_enc" field if the given value is not nil.
+func (_u *ServiceIdentityUpdate) SetNillableDatabaseURLEnc(v *string) *ServiceIdentityUpdate {
+	if v != nil {
+		_u.SetDatabaseURLEnc(*v)
+	}
+	return _u
+}
+
 // SetDisabled sets the "disabled" field.
 func (_u *ServiceIdentityUpdate) SetDisabled(v bool) *ServiceIdentityUpdate {
 	_u.mutation.SetDisabled(v)
@@ -151,6 +165,9 @@ func (_u *ServiceIdentityUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if value, ok := _u.mutation.Scopes(); ok {
 		_spec.SetField(serviceidentity.FieldScopes, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.DatabaseURLEnc(); ok {
+		_spec.SetField(serviceidentity.FieldDatabaseURLEnc, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Disabled(); ok {
 		_spec.SetField(serviceidentity.FieldDisabled, field.TypeBool, value)
 	}
@@ -212,6 +229,20 @@ func (_u *ServiceIdentityUpdateOne) SetScopes(v string) *ServiceIdentityUpdateOn
 func (_u *ServiceIdentityUpdateOne) SetNillableScopes(v *string) *ServiceIdentityUpdateOne {
 	if v != nil {
 		_u.SetScopes(*v)
+	}
+	return _u
+}
+
+// SetDatabaseURLEnc sets the "database_url_enc" field.
+func (_u *ServiceIdentityUpdateOne) SetDatabaseURLEnc(v string) *ServiceIdentityUpdateOne {
+	_u.mutation.SetDatabaseURLEnc(v)
+	return _u
+}
+
+// SetNillableDatabaseURLEnc sets the "database_url_enc" field if the given value is not nil.
+func (_u *ServiceIdentityUpdateOne) SetNillableDatabaseURLEnc(v *string) *ServiceIdentityUpdateOne {
+	if v != nil {
+		_u.SetDatabaseURLEnc(*v)
 	}
 	return _u
 }
@@ -327,6 +358,9 @@ func (_u *ServiceIdentityUpdateOne) sqlSave(ctx context.Context) (_node *Service
 	}
 	if value, ok := _u.mutation.Scopes(); ok {
 		_spec.SetField(serviceidentity.FieldScopes, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.DatabaseURLEnc(); ok {
+		_spec.SetField(serviceidentity.FieldDatabaseURLEnc, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Disabled(); ok {
 		_spec.SetField(serviceidentity.FieldDisabled, field.TypeBool, value)

@@ -60,6 +60,11 @@ service AuthService {
   rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse);
   // RevokeAllSessions signs out every session, optionally keeping the caller's.
   rpc RevokeAllSessions(RevokeAllSessionsRequest) returns (RevokeAllSessionsResponse);
+
+  // GetDatabaseConnection returns the Postgres DSN provisioned for the calling
+  // service identity. Services retrieve it at startup instead of embedding a
+  // connection string in their repository or deployment.
+  rpc GetDatabaseConnection(GetDatabaseConnectionRequest) returns (GetDatabaseConnectionResponse);
 }
 
 message User {
@@ -296,4 +301,11 @@ message RevokeAllSessionsRequest {
 
 message RevokeAllSessionsResponse {
   int32 revoked = 1;
+}
+
+message GetDatabaseConnectionRequest {}
+
+message GetDatabaseConnectionResponse {
+  // Postgres connection string for the calling service.
+  string url = 1;
 }

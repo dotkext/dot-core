@@ -273,6 +273,14 @@ func (h *Handler) RevokeAllSessions(ctx context.Context, req *authv1.RevokeAllSe
 	return &authv1.RevokeAllSessionsResponse{Revoked: clampInt32(revoked)}, nil
 }
 
+func (h *Handler) GetDatabaseConnection(ctx context.Context, _ *authv1.GetDatabaseConnectionRequest) (*authv1.GetDatabaseConnectionResponse, error) {
+	dsn, err := h.svc.GetDatabaseConnection(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &authv1.GetDatabaseConnectionResponse{Url: dsn}, nil
+}
+
 func clampInt32(n int) int32 {
 	switch {
 	case n > 1<<31-1:

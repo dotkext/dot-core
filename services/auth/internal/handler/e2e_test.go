@@ -5,6 +5,9 @@ package handler_test
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/base64"
 	stderrors "errors"
 	"net"
 	"testing"
@@ -20,9 +23,11 @@ import (
 	authv1 "github.com/dotcore/dot-core/gen/dot/auth/v1"
 	"github.com/dotcore/dot-core/pkg/auth"
 	"github.com/dotcore/dot-core/pkg/config"
+	"github.com/dotcore/dot-core/pkg/dbconfig"
 	apperrors "github.com/dotcore/dot-core/pkg/errors"
 	"github.com/dotcore/dot-core/pkg/grpcx"
 	"github.com/dotcore/dot-core/pkg/migrate"
+	"github.com/dotcore/dot-core/pkg/serviceauth"
 	testingpkg "github.com/dotcore/dot-core/pkg/testing"
 	"github.com/dotcore/dot-core/services/auth/ent"
 	"github.com/dotcore/dot-core/services/auth/internal/core"
@@ -60,6 +65,21 @@ func TestGRPCFlow(t *testing.T) {
 	}
 	denylist := auth.NewDenylist()
 	svc := core.New(cfg, client, keys, nil, denylist)
+
+	// Provision a service identity with a database DSN for the end-to-end
+	// retrieval test below.
+	servicePublic, servicePrivate, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("service key: %v", err)
+	}
+	if err := svc.SeedServices(ctx, []core.ServiceSeed{{
+		Name:        "dot-e2e",
+		PublicKey:   base64.StdEncoding.EncodeToString(servicePublic),
+		Scopes:      []string{"*"},
+		DatabaseURL: db.DSN,
+	}}); err != nil {
+		t.Fatalf("seed service: %v", err)
+	}
 
 	public := make(map[string]bool)
 	for _, method := range handler.PublicMethods() {
@@ -155,5 +175,23 @@ func TestGRPCFlow(t *testing.T) {
 	}
 	if _, err := authClient.GetUser(authedCtx, &authv1.GetUserRequest{}); status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("revoked token still accepted: %v", status.Code(err))
+	}
+
+	// Service identity flow: obtain a service token, retrieve the provisioned
+	// DSN and open a second pool with it.
+	tokenSource, err := serviceauth.NewTokenSource(authClient, serviceauth.Credentials{
+		ServiceName: "dot-e2e",
+		PrivateKey:  servicePrivate,
+	})
+	if err != nil {
+		t.Fatalf("token source: %v", err)
+	}
+	remoteDB, err := dbconfig.Open(ctx, authClient, tokenSource)
+	if err != nil {
+		t.Fatalf("open remote database: %v", err)
+	}
+	defer remoteDB.Close()
+	if err := remoteDB.HealthCheck(ctx); err != nil {
+		t.Fatalf("remote database health: %v", err)
 	}
 }

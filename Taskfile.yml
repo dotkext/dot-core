@@ -21,14 +21,14 @@ tasks:
   test:integration:
     desc: Full suite against the Compose Postgres
     env:
-      DOT_TEST_POSTGRES_URL: postgres://dot:dot@localhost:5432/dot?sslmode=disable
+      DOT_TEST_POSTGRES_URL: postgres://dot:dot@localhost:5433/dot?sslmode=disable
     cmds:
       - go test ./...
 
   test:race:
     desc: Race-detector run (database-backed tests included)
     env:
-      DOT_TEST_POSTGRES_URL: postgres://dot:dot@localhost:5432/dot?sslmode=disable
+      DOT_TEST_POSTGRES_URL: postgres://dot:dot@localhost:5433/dot?sslmode=disable
     cmds:
       - go test -race ./...
 
@@ -84,7 +84,7 @@ tasks:
     env:
       DOT_ENV: dev
       DOT_LOG_LEVEL: debug
-      DOT_DB_URL: postgres://dot:dot@localhost:5432/dot?sslmode=disable
+      DOT_DB_URL: postgres://dot:dot@localhost:5433/dot?sslmode=disable
       DOT_GRPC_ADDR: ":50051"
       DOT_HTTP_ADDR: ":8080"
       DOT_AUTH_ISSUER: dot-auth
@@ -93,13 +93,22 @@ tasks:
       - go run ./services/auth/cmd/auth
 
   compose:up:
-    desc: Postgres + NATS + auth via Docker Compose
+    desc: Bundled stack (Postgres + NATS + auth) via Docker Compose
     cmds:
       - docker compose -f deploy/compose/docker-compose.yml up --build
 
   compose:down:
     cmds:
       - docker compose -f deploy/compose/docker-compose.yml down -v
+
+  compose:external:
+    desc: NATS + auth against an external Postgres (set DOT_DB_URL)
+    cmds:
+      - docker compose -f deploy/compose/docker-compose.external-db.yml up --build
+
+  compose:external:down:
+    cmds:
+      - docker compose -f deploy/compose/docker-compose.external-db.yml down -v
 
   docker:build:
     cmds:

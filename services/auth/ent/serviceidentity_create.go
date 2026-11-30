@@ -46,6 +46,20 @@ func (_c *ServiceIdentityCreate) SetNillableScopes(v *string) *ServiceIdentityCr
 	return _c
 }
 
+// SetDatabaseURLEnc sets the "database_url_enc" field.
+func (_c *ServiceIdentityCreate) SetDatabaseURLEnc(v string) *ServiceIdentityCreate {
+	_c.mutation.SetDatabaseURLEnc(v)
+	return _c
+}
+
+// SetNillableDatabaseURLEnc sets the "database_url_enc" field if the given value is not nil.
+func (_c *ServiceIdentityCreate) SetNillableDatabaseURLEnc(v *string) *ServiceIdentityCreate {
+	if v != nil {
+		_c.SetDatabaseURLEnc(*v)
+	}
+	return _c
+}
+
 // SetDisabled sets the "disabled" field.
 func (_c *ServiceIdentityCreate) SetDisabled(v bool) *ServiceIdentityCreate {
 	_c.mutation.SetDisabled(v)
@@ -119,6 +133,10 @@ func (_c *ServiceIdentityCreate) defaults() {
 		v := serviceidentity.DefaultScopes
 		_c.mutation.SetScopes(v)
 	}
+	if _, ok := _c.mutation.DatabaseURLEnc(); !ok {
+		v := serviceidentity.DefaultDatabaseURLEnc
+		_c.mutation.SetDatabaseURLEnc(v)
+	}
 	if _, ok := _c.mutation.Disabled(); !ok {
 		v := serviceidentity.DefaultDisabled
 		_c.mutation.SetDisabled(v)
@@ -149,6 +167,9 @@ func (_c *ServiceIdentityCreate) check() error {
 	}
 	if _, ok := _c.mutation.Scopes(); !ok {
 		return &ValidationError{Name: "scopes", err: errors.New(`ent: missing required field "ServiceIdentity.scopes"`)}
+	}
+	if _, ok := _c.mutation.DatabaseURLEnc(); !ok {
+		return &ValidationError{Name: "database_url_enc", err: errors.New(`ent: missing required field "ServiceIdentity.database_url_enc"`)}
 	}
 	if _, ok := _c.mutation.Disabled(); !ok {
 		return &ValidationError{Name: "disabled", err: errors.New(`ent: missing required field "ServiceIdentity.disabled"`)}
@@ -207,6 +228,10 @@ func (_c *ServiceIdentityCreate) createSpec() (*ServiceIdentity, *sqlgraph.Creat
 	if value, ok := _c.mutation.Scopes(); ok {
 		_spec.SetField(serviceidentity.FieldScopes, field.TypeString, value)
 		_node.Scopes = value
+	}
+	if value, ok := _c.mutation.DatabaseURLEnc(); ok {
+		_spec.SetField(serviceidentity.FieldDatabaseURLEnc, field.TypeString, value)
+		_node.DatabaseURLEnc = value
 	}
 	if value, ok := _c.mutation.Disabled(); ok {
 		_spec.SetField(serviceidentity.FieldDisabled, field.TypeBool, value)

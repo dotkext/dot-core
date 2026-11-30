@@ -3121,18 +3121,19 @@ func (m *RevocationMutation) ResetEdge(name string) error {
 // ServiceIdentityMutation represents an operation that mutates the ServiceIdentity nodes in the graph.
 type ServiceIdentityMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *string
-	name          *string
-	public_key    *string
-	scopes        *string
-	disabled      *bool
-	created_at    *time.Time
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*ServiceIdentity, error)
-	predicates    []predicate.ServiceIdentity
+	op               Op
+	typ              string
+	id               *string
+	name             *string
+	public_key       *string
+	scopes           *string
+	database_url_enc *string
+	disabled         *bool
+	created_at       *time.Time
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*ServiceIdentity, error)
+	predicates       []predicate.ServiceIdentity
 }
 
 var _ ent.Mutation = (*ServiceIdentityMutation)(nil)
@@ -3347,6 +3348,42 @@ func (m *ServiceIdentityMutation) ResetScopes() {
 	m.scopes = nil
 }
 
+// SetDatabaseURLEnc sets the "database_url_enc" field.
+func (m *ServiceIdentityMutation) SetDatabaseURLEnc(s string) {
+	m.database_url_enc = &s
+}
+
+// DatabaseURLEnc returns the value of the "database_url_enc" field in the mutation.
+func (m *ServiceIdentityMutation) DatabaseURLEnc() (r string, exists bool) {
+	v := m.database_url_enc
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDatabaseURLEnc returns the old "database_url_enc" field's value of the ServiceIdentity entity.
+// If the ServiceIdentity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServiceIdentityMutation) OldDatabaseURLEnc(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDatabaseURLEnc is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDatabaseURLEnc requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDatabaseURLEnc: %w", err)
+	}
+	return oldValue.DatabaseURLEnc, nil
+}
+
+// ResetDatabaseURLEnc resets all changes to the "database_url_enc" field.
+func (m *ServiceIdentityMutation) ResetDatabaseURLEnc() {
+	m.database_url_enc = nil
+}
+
 // SetDisabled sets the "disabled" field.
 func (m *ServiceIdentityMutation) SetDisabled(b bool) {
 	m.disabled = &b
@@ -3453,7 +3490,7 @@ func (m *ServiceIdentityMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ServiceIdentityMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 6)
 	if m.name != nil {
 		fields = append(fields, serviceidentity.FieldName)
 	}
@@ -3462,6 +3499,9 @@ func (m *ServiceIdentityMutation) Fields() []string {
 	}
 	if m.scopes != nil {
 		fields = append(fields, serviceidentity.FieldScopes)
+	}
+	if m.database_url_enc != nil {
+		fields = append(fields, serviceidentity.FieldDatabaseURLEnc)
 	}
 	if m.disabled != nil {
 		fields = append(fields, serviceidentity.FieldDisabled)
@@ -3483,6 +3523,8 @@ func (m *ServiceIdentityMutation) Field(name string) (ent.Value, bool) {
 		return m.PublicKey()
 	case serviceidentity.FieldScopes:
 		return m.Scopes()
+	case serviceidentity.FieldDatabaseURLEnc:
+		return m.DatabaseURLEnc()
 	case serviceidentity.FieldDisabled:
 		return m.Disabled()
 	case serviceidentity.FieldCreatedAt:
@@ -3502,6 +3544,8 @@ func (m *ServiceIdentityMutation) OldField(ctx context.Context, name string) (en
 		return m.OldPublicKey(ctx)
 	case serviceidentity.FieldScopes:
 		return m.OldScopes(ctx)
+	case serviceidentity.FieldDatabaseURLEnc:
+		return m.OldDatabaseURLEnc(ctx)
 	case serviceidentity.FieldDisabled:
 		return m.OldDisabled(ctx)
 	case serviceidentity.FieldCreatedAt:
@@ -3535,6 +3579,13 @@ func (m *ServiceIdentityMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetScopes(v)
+		return nil
+	case serviceidentity.FieldDatabaseURLEnc:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDatabaseURLEnc(v)
 		return nil
 	case serviceidentity.FieldDisabled:
 		v, ok := value.(bool)
@@ -3607,6 +3658,9 @@ func (m *ServiceIdentityMutation) ResetField(name string) error {
 		return nil
 	case serviceidentity.FieldScopes:
 		m.ResetScopes()
+		return nil
+	case serviceidentity.FieldDatabaseURLEnc:
+		m.ResetDatabaseURLEnc()
 		return nil
 	case serviceidentity.FieldDisabled:
 		m.ResetDisabled()

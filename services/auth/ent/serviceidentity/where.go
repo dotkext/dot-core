@@ -79,6 +79,11 @@ func Scopes(v string) predicate.ServiceIdentity {
 	return predicate.ServiceIdentity(sql.FieldEQ(FieldScopes, v))
 }
 
+// DatabaseURLEnc applies equality check predicate on the "database_url_enc" field. It's identical to DatabaseURLEncEQ.
+func DatabaseURLEnc(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldEQ(FieldDatabaseURLEnc, v))
+}
+
 // Disabled applies equality check predicate on the "disabled" field. It's identical to DisabledEQ.
 func Disabled(v bool) predicate.ServiceIdentity {
 	return predicate.ServiceIdentity(sql.FieldEQ(FieldDisabled, v))
@@ -282,6 +287,71 @@ func ScopesEqualFold(v string) predicate.ServiceIdentity {
 // ScopesContainsFold applies the ContainsFold predicate on the "scopes" field.
 func ScopesContainsFold(v string) predicate.ServiceIdentity {
 	return predicate.ServiceIdentity(sql.FieldContainsFold(FieldScopes, v))
+}
+
+// DatabaseURLEncEQ applies the EQ predicate on the "database_url_enc" field.
+func DatabaseURLEncEQ(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldEQ(FieldDatabaseURLEnc, v))
+}
+
+// DatabaseURLEncNEQ applies the NEQ predicate on the "database_url_enc" field.
+func DatabaseURLEncNEQ(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldNEQ(FieldDatabaseURLEnc, v))
+}
+
+// DatabaseURLEncIn applies the In predicate on the "database_url_enc" field.
+func DatabaseURLEncIn(vs ...string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldIn(FieldDatabaseURLEnc, vs...))
+}
+
+// DatabaseURLEncNotIn applies the NotIn predicate on the "database_url_enc" field.
+func DatabaseURLEncNotIn(vs ...string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldNotIn(FieldDatabaseURLEnc, vs...))
+}
+
+// DatabaseURLEncGT applies the GT predicate on the "database_url_enc" field.
+func DatabaseURLEncGT(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldGT(FieldDatabaseURLEnc, v))
+}
+
+// DatabaseURLEncGTE applies the GTE predicate on the "database_url_enc" field.
+func DatabaseURLEncGTE(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldGTE(FieldDatabaseURLEnc, v))
+}
+
+// DatabaseURLEncLT applies the LT predicate on the "database_url_enc" field.
+func DatabaseURLEncLT(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldLT(FieldDatabaseURLEnc, v))
+}
+
+// DatabaseURLEncLTE applies the LTE predicate on the "database_url_enc" field.
+func DatabaseURLEncLTE(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldLTE(FieldDatabaseURLEnc, v))
+}
+
+// DatabaseURLEncContains applies the Contains predicate on the "database_url_enc" field.
+func DatabaseURLEncContains(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldContains(FieldDatabaseURLEnc, v))
+}
+
+// DatabaseURLEncHasPrefix applies the HasPrefix predicate on the "database_url_enc" field.
+func DatabaseURLEncHasPrefix(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldHasPrefix(FieldDatabaseURLEnc, v))
+}
+
+// DatabaseURLEncHasSuffix applies the HasSuffix predicate on the "database_url_enc" field.
+func DatabaseURLEncHasSuffix(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldHasSuffix(FieldDatabaseURLEnc, v))
+}
+
+// DatabaseURLEncEqualFold applies the EqualFold predicate on the "database_url_enc" field.
+func DatabaseURLEncEqualFold(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldEqualFold(FieldDatabaseURLEnc, v))
+}
+
+// DatabaseURLEncContainsFold applies the ContainsFold predicate on the "database_url_enc" field.
+func DatabaseURLEncContainsFold(v string) predicate.ServiceIdentity {
+	return predicate.ServiceIdentity(sql.FieldContainsFold(FieldDatabaseURLEnc, v))
 }
 
 // DisabledEQ applies the EQ predicate on the "disabled" field.

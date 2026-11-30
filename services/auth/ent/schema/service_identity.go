@@ -23,6 +23,9 @@ func (ServiceIdentity) Fields() []ent.Field {
 		field.String("public_key").NotEmpty(),
 		// JSON-encoded []string of granted scopes.
 		field.String("scopes").Default("[]"),
+		// AES-GCM sealed Postgres DSN, delivered to the service at startup so
+		// its repository and deployment never embed a connection string.
+		field.String("database_url_enc").Default(""),
 		field.Bool("disabled").Default(false),
 		field.Time("created_at").Default(time.Now).Immutable(),
 	}

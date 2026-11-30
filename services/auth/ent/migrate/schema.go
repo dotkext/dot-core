@@ -161,6 +161,7 @@ var (
 		{Name: "name", Type: field.TypeString, Size: 128},
 		{Name: "public_key", Type: field.TypeString},
 		{Name: "scopes", Type: field.TypeString, Default: "[]"},
+		{Name: "database_url_enc", Type: field.TypeString, Default: ""},
 		{Name: "disabled", Type: field.TypeBool, Default: false},
 		{Name: "created_at", Type: field.TypeTime},
 	}

@@ -19,6 +19,8 @@ const (
 	FieldPublicKey = "public_key"
 	// FieldScopes holds the string denoting the scopes field in the database.
 	FieldScopes = "scopes"
+	// FieldDatabaseURLEnc holds the string denoting the database_url_enc field in the database.
+	FieldDatabaseURLEnc = "database_url_enc"
 	// FieldDisabled holds the string denoting the disabled field in the database.
 	FieldDisabled = "disabled"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -33,6 +35,7 @@ var Columns = []string{
 	FieldName,
 	FieldPublicKey,
 	FieldScopes,
+	FieldDatabaseURLEnc,
 	FieldDisabled,
 	FieldCreatedAt,
 }
@@ -54,6 +57,8 @@ var (
 	PublicKeyValidator func(string) error
 	// DefaultScopes holds the default value on creation for the "scopes" field.
 	DefaultScopes string
+	// DefaultDatabaseURLEnc holds the default value on creation for the "database_url_enc" field.
+	DefaultDatabaseURLEnc string
 	// DefaultDisabled holds the default value on creation for the "disabled" field.
 	DefaultDisabled bool
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
@@ -83,6 +88,11 @@ func ByPublicKey(opts ...sql.OrderTermOption) OrderOption {
 // ByScopes orders the results by the scopes field.
 func ByScopes(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldScopes, opts...).ToFunc()
+}
+
+// ByDatabaseURLEnc orders the results by the database_url_enc field.
+func ByDatabaseURLEnc(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDatabaseURLEnc, opts...).ToFunc()
 }
 
 // ByDisabled orders the results by the disabled field.

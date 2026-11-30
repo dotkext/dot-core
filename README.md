@@ -71,20 +71,30 @@ Two rules create the whole design:
 
 ## Quickstart
 
-### With Docker Compose (Postgres + NATS + auth)
+### With Docker Compose and a bundled Postgres
 
 ```sh
 docker compose -f deploy/compose/docker-compose.yml up --build
 ```
 
-The service is then reachable at `localhost:50051` (gRPC) and
-`localhost:8080` (health, metrics, JWKS).
+The service is reachable at `localhost:50051` (gRPC) and `localhost:8080`
+(health, metrics, JWKS, email links). Postgres is published on `localhost:5433`
+to avoid clashing with a local server on 5432.
+
+### With Docker Compose and an external Postgres
+
+```sh
+DOT_DB_URL="postgres://user:pass@host:5432/db?sslmode=disable" \
+  docker compose -f deploy/compose/docker-compose.external-db.yml up --build
+```
+
+Only the auth service receives the DSN; the stack does not start a database.
 
 ### Local, against Compose Postgres
 
 ```sh
 docker compose -f deploy/compose/docker-compose.yml up -d postgres
-DOT_ENV=dev DOT_DB_URL="postgres://dot:dot@localhost:5432/dot?sslmode=disable" \
+DOT_ENV=dev DOT_DB_URL="postgres://dot:dot@localhost:5433/dot?sslmode=disable" \
   go run ./services/auth/cmd/auth
 ```
 
@@ -237,6 +247,7 @@ stored; the secret is returned once. Keys carry scopes and are checked by
 | `Register`, `Login`, `Refresh`, `Logout`, `Introspect`, `IssueServiceToken` | public by design |
 | `VerifyEmail`, `ResendVerificationEmail`, `RequestPasswordReset`, `ResetPassword`, `ConfirmEmailChange` | public by design (single-use tokens and rate limits protect them) |
 | `GetUser`, `ChangePassword`, `ChangeEmail`, `DeleteAccount`, `CreateApiKey`, `RevokeApiKey`, `ListSessions`, `RevokeSession`, `RevokeAllSessions` | bearer token required |
+| `GetDatabaseConnection` | service token required (returns only the caller's DSN) |
 
 ---
 
@@ -264,6 +275,47 @@ DOT_DB_URL=postgres://user:pass@host:5432/dot?sslmode=disable
 
 The integration suite runs against Postgres (`DOT_TEST_POSTGRES_URL`) and skips
 otherwise, so tests never depend on a particular local installation.
+
+### Runtime connection provisioning
+
+A service repository never needs a database connection string. The master can
+hold a **sealed per-service DSN** and hand it to the service at startup:
+
+```json
+[{
+  "name": "dot-billing",
+  "public_key": "<base64 ed25519 public key>",
+  "scopes": ["users:read"],
+  "database_url": "postgres://dot_billing:secret@postgres:5432/billing?sslmode=disable"
+}]
+```
+
+The DSN is encrypted with the master key (AES-256-GCM) before storage. At
+startup the service:
+
+1. authenticates with its Ed25519 service identity,
+2. calls `GetDatabaseConnection` and receives only **its own** DSN,
+3. opens and owns its pool, migrations and queries with `pkg/database`.
+
+Client helpers:
+
+- `bootstrap.OpenDatabase(ctx, cfg)` — uses `DOT_DB_URL` when set (local
+  development), otherwise fetches the provisioned DSN.
+- `pkg/dbconfig` + `pkg/serviceauth` — compose the same flow manually when a
+  service needs custom client credentials or pool tuning.
+
+Required service-side configuration when `DOT_DB_URL` is unset:
+
+| Variable | Meaning |
+|---|---|
+| `DOT_SERVICE_NAME` | Registered identity name |
+| `DOT_AUTH_SERVICE_ADDR` | Auth gRPC target, e.g. `dns:///dot-auth:50051` |
+| `DOT_SERVICE_PRIVATE_KEY` | Ed25519 seed/key (base64 or hex) |
+
+Re-seeding a service with a new `database_url` rotates the connection; restart
+consumers to pick it up. Connections are delivered over authenticated gRPC, so
+production must use TLS/mTLS between services. Dynamic short-lived database
+roles are a future extension; the static DSN is the current contract.
 
 ---
 
@@ -299,7 +351,9 @@ All configuration is environment-only (12-factor). Common variables:
 | `DOT_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `DOT_GRPC_ADDR` | `:50051` | gRPC listen address |
 | `DOT_HTTP_ADDR` | `:8080` | HTTP (health/metrics/JWKS) listen address |
-| `DOT_DB_URL` | `postgres://dot:dot@localhost:5432/dot?sslmode=disable` | Postgres connection string |
+| `DOT_DB_URL` | `postgres://dot:dot@localhost:5433/dot?sslmode=disable` | Local override; unset to use provisioning |
+| `DOT_AUTH_SERVICE_ADDR` | empty | Auth gRPC target for runtime config retrieval |
+| `DOT_SERVICE_PRIVATE_KEY` | empty | Ed25519 identity used to fetch the DSN |
 | `DOT_NATS_URL` | empty | Enables the event bus |
 | `DOT_OTLP_ENDPOINT` | empty | OTLP gRPC traces |
 | `DOT_AUTH_ISSUER` / `DOT_AUTH_AUDIENCE` | `dot-auth` / `dot` | JWT validation |
@@ -355,8 +409,8 @@ Auth service only:
 ```sh
 go test ./...        # unit tests; database-backed suites skip without a URL
 
-task db:up           # start the Compose Postgres
-DOT_TEST_POSTGRES_URL=postgres://dot:dot@localhost:5432/dot?sslmode=disable \
+task db:up           # start the Compose Postgres on localhost:5433
+DOT_TEST_POSTGRES_URL=postgres://dot:dot@localhost:5433/dot?sslmode=disable \
   go test ./...      # full suite, including identity lifecycle and gRPC e2e
 
 task test:race       # race detector with the database suite
@@ -383,8 +437,10 @@ Coverage highlights:
 ## Deployment
 
 - `services/auth/Dockerfile` — multi-stage, static, distroless, non-root.
-- `deploy/compose/` — development stack (Postgres, NATS JetStream, auth,
-  OTLP collector).
+- `deploy/compose/docker-compose.yml` — bundled Postgres, NATS, auth and OTLP
+  collector.
+- `deploy/compose/docker-compose.external-db.yml` — same stack against an
+  external Postgres.
 - `deploy/k8s/base/` — Kustomize base: Deployments, Services, HPA, PDB,
   read-only root filesystems, startup/liveness/readiness probes, Postgres and
   NATS development instances.
@@ -405,12 +461,14 @@ pkg/
   bus/                  NATS JetStream wrapper (traces, dedup, retries)
   config/               env loading and validation
   database/             Postgres opener with pooling and ent driver
+  dbconfig/             client for runtime DSN retrieval from the master
   errors/               one domain error model ↔ gRPC statuses
   grpcx/                standard server/client with interceptor chain
   health/               liveness/readiness registry
   mail/                 SMTP mailer + dev log fallback
   migrate/              ent auto-migration + versioned SQL runner
   ratelimit/            token buckets for expensive endpoints
+  serviceauth/          service-token client (challenge → cached token)
   telemetry/            slog + OpenTelemetry + Prometheus
   testing/              fixtures and Postgres integration helper
 services/auth/          master identity provider
@@ -449,6 +507,9 @@ Contributions require a CLA so both licensing paths remain possible.
   every destructive action broadcasts revocations over NATS.
 - Account deletion anonymizes personal data and frees the email address;
   pseudonymous audit records remain for accountability.
+- Provisioned database DSNs are sealed with the master key, never logged, and
+  returned only to the calling service over authenticated gRPC. Use TLS/mTLS
+  outside development.
 - Development defaults (ephemeral master key, log mailer, published
   Postgres/NATS) are not production settings. Use managed Postgres, TLS SMTP,
   External Secrets and a real tracing backend.

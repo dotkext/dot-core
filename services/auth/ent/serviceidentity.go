@@ -23,6 +23,8 @@ type ServiceIdentity struct {
 	PublicKey string `json:"public_key,omitempty"`
 	// Scopes holds the value of the "scopes" field.
 	Scopes string `json:"scopes,omitempty"`
+	// DatabaseURLEnc holds the value of the "database_url_enc" field.
+	DatabaseURLEnc string `json:"database_url_enc,omitempty"`
 	// Disabled holds the value of the "disabled" field.
 	Disabled bool `json:"disabled,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -37,7 +39,7 @@ func (*ServiceIdentity) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case serviceidentity.FieldDisabled:
 			values[i] = new(sql.NullBool)
-		case serviceidentity.FieldID, serviceidentity.FieldName, serviceidentity.FieldPublicKey, serviceidentity.FieldScopes:
+		case serviceidentity.FieldID, serviceidentity.FieldName, serviceidentity.FieldPublicKey, serviceidentity.FieldScopes, serviceidentity.FieldDatabaseURLEnc:
 			values[i] = new(sql.NullString)
 		case serviceidentity.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -79,6 +81,12 @@ func (_m *ServiceIdentity) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field scopes", values[i])
 			} else if value.Valid {
 				_m.Scopes = value.String
+			}
+		case serviceidentity.FieldDatabaseURLEnc:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field database_url_enc", values[i])
+			} else if value.Valid {
+				_m.DatabaseURLEnc = value.String
 			}
 		case serviceidentity.FieldDisabled:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -136,6 +144,9 @@ func (_m *ServiceIdentity) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("scopes=")
 	builder.WriteString(_m.Scopes)
+	builder.WriteString(", ")
+	builder.WriteString("database_url_enc=")
+	builder.WriteString(_m.DatabaseURLEnc)
 	builder.WriteString(", ")
 	builder.WriteString("disabled=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Disabled))
