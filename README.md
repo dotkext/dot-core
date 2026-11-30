@@ -23,6 +23,7 @@ shutdown) has exactly one blessed implementation.
 - [Observability and scaling](#observability-and-scaling)
 - [Testing](#testing)
 - [Deployment](#deployment)
+- [Continuous delivery](#continuous-delivery)
 - [Project layout](#project-layout)
 - [License](#license)
 - [Security notes and limits](#security-notes-and-limits)
@@ -447,6 +448,37 @@ Coverage highlights:
 
 Build images per service (`docker build -f services/auth/Dockerfile .`) so each
 service scales and ships independently.
+
+---
+
+## Continuous delivery
+
+GitHub Actions run **only on the `production` branch**. `main` is the
+development branch; promote a release by fast-forwarding or merging into
+`production`:
+
+```sh
+git switch production
+git merge --ff-only main
+git push origin production
+```
+
+| Workflow | What it does |
+|---|---|
+| `.github/workflows/ci.yml` | gofmt, vet, Postgres-backed tests, race detector, golangci-lint, protobuf lint/breaking/generation checks |
+| `.github/workflows/docker.yml` | builds `services/auth` for `linux/amd64` and `linux/arm64`, publishes it to GitHub Container Registry |
+
+Published images:
+
+```sh
+docker pull ghcr.io/dotkext/dot-core/auth:latest
+docker pull ghcr.io/dotkext/dot-core/auth:production
+docker pull ghcr.io/dotkext/dot-core/auth:sha-<short>
+```
+
+The first publish creates a private GHCR package. Set the package visibility to
+public in the repository's package settings if the image should be pullable
+without authentication.
 
 ---
 

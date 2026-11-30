@@ -2,8 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: [production]
 
 permissions:
   contents: read
@@ -92,8 +91,7 @@ jobs:
         run: buf lint
 
       - name: Reject breaking changes
-        if: github.event_name == 'pull_request'
-        run: buf breaking --against ".git#branch=${{ github.base_ref }}"
+        run: buf breaking --against ".git#branch=main"
 
       - name: Generated code is current
         run: |

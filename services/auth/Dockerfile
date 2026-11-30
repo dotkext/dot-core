@@ -1,14 +1,17 @@
 # syntax=docker/dockerfile:1
 
-# Build stage: static binary. pgx is pure Go, so no CGO toolchain is needed.
-FROM golang:1.26 AS build
+# Build stage: static binary cross-compiled for the target platform. pgx is pure
+# Go, so no CGO toolchain is needed.
+FROM --platform=$BUILDPLATFORM golang:1.26 AS build
+ARG TARGETOS=linux
+ARG TARGETARCH
 WORKDIR /src
 
 COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build \
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -trimpath -ldflags="-s -w" \
     -o /out/dot-auth ./services/auth/cmd/auth
 
